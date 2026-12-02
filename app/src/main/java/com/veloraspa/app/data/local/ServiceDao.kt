@@ -41,4 +41,10 @@ interface ServiceDao {
 
     @Update
     suspend fun updateService(service: ServiceEntity)
+
+    @Query("SELECT * FROM services WHERE id = :serviceId LIMIT 1")
+    suspend fun getServiceById(serviceId: String): ServiceEntity?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertService(service: ServiceEntity)
 }
