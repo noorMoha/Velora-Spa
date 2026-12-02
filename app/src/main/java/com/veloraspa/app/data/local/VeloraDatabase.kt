@@ -6,13 +6,15 @@ import androidx.room.Room
 import androidx.room.RoomDatabase
 
 @Database(
-    entities = [Specialist::class],
-    version = 1,
+    entities = [Specialist::class, Favorite::class],
+    version = 2,
     exportSchema = false
 )
 abstract class VeloraDatabase : RoomDatabase() {
 
     abstract fun specialistDao(): SpecialistDao
+
+    abstract fun favoriteDao(): FavoriteDao
 
     companion object {
         @Volatile
@@ -24,7 +26,9 @@ abstract class VeloraDatabase : RoomDatabase() {
                     context.applicationContext,
                     VeloraDatabase::class.java,
                     "velora_database"
-                ).build().also { INSTANCE = it }
+                )
+                    .fallbackToDestructiveMigration(dropAllTables = true)
+                    .build().also { INSTANCE = it }
             }
     }
 }
