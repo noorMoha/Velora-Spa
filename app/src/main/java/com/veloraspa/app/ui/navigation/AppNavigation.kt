@@ -5,19 +5,26 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import com.veloraspa.app.model.Service
+import com.veloraspa.app.ui.screens.AdminDashboardScreen
+import com.veloraspa.app.ui.screens.AdminStaffLoginScreen
+import com.veloraspa.app.ui.screens.AllAppointmentsScreen
+import com.veloraspa.app.ui.screens.BrowseServicesScreen
 import com.veloraspa.app.ui.screens.EditAddServiceScreen
+import com.veloraspa.app.ui.screens.FavoritesScreen
+import com.veloraspa.app.ui.screens.HomeScreen
+import com.veloraspa.app.ui.screens.LoginScreen
+import com.veloraspa.app.ui.screens.ManageBookingsScreen
+import com.veloraspa.app.ui.screens.ManageServicesScreen
 import com.veloraspa.app.ui.screens.OurSpecialistsScreen
 import com.veloraspa.app.ui.screens.ServiceDetailsScreen
+import com.veloraspa.app.ui.screens.SignUpScreen
 import com.veloraspa.app.ui.screens.SplashScreen
 import com.veloraspa.app.ui.screens.StaffAndReviewsScreen
-import com.veloraspa.app.model.Service
-import com.veloraspa.app.ui.screens.AllAppointmentsScreen
-import com.veloraspa.app.ui.screens.FavoritesScreen
-import com.veloraspa.app.ui.screens.ManageBookingsScreen
-import com.veloraspa.app.ui.screens.AdminDashboardScreen
-import com.veloraspa.app.ui.screens.HomeScreen
-import com.veloraspa.app.ui.screens.BrowseServicesScreen
-import com.veloraspa.app.ui.screens.ManageServicesScreen
+import com.veloraspa.app.ui.screens.BookAppointmentScreen
+import com.veloraspa.app.ui.screens.ProfileScreen
+import com.veloraspa.app.ui.screens.StaffProfileScreen
+import com.veloraspa.app.ui.screens.AppointmentConfirmedScreen
 
 sealed class Screen(val route: String) {
     object Splash : Screen("splash")
@@ -57,6 +64,59 @@ fun AppNavigation(
                 },
                 onLoginClick = {
                     navController.navigate(Screen.Login.route)
+                }
+            )
+        }
+
+        composable(Screen.Login.route) {
+            LoginScreen(
+                onLoginSuccess = {
+                    navController.navigate(Screen.Home.route) {
+                        popUpTo(Screen.Splash.route) { inclusive = true }
+                    }
+                },
+                onForgotPasswordClick = {
+                    // TODO: Handle forgot password action
+                },
+                onSignUpClick = {
+                    navController.navigate(Screen.SignUp.route)
+                },
+                onAdminPortalClick = {
+                    navController.navigate(Screen.AdminStaffLogin.route)
+                }
+            )
+        }
+
+        composable(Screen.SignUp.route) {
+            SignUpScreen(
+                onSignUpSuccess = {
+                    navController.navigate(Screen.Home.route) {
+                        popUpTo(Screen.Splash.route) { inclusive = true }
+                    }
+                },
+                onLoginClick = {
+                    navController.navigate(Screen.Login.route) {
+                        popUpTo(Screen.Login.route) { inclusive = true }
+                    }
+                },
+                onTermsClick = {
+                    // TODO: Handle terms and conditions action
+                }
+            )
+        }
+
+        composable(Screen.AdminStaffLogin.route) {
+            AdminStaffLoginScreen(
+                onSwitchToCustomer = {
+                    navController.popBackStack()
+                },
+                onSignInAsStaff = {
+                    navController.navigate(Screen.AdminDashboard.route) {
+                        popUpTo(Screen.Splash.route) { inclusive = true }
+                    }
+                },
+                onContactHrClick = {
+                    // TODO: Handle contact HR action
                 }
             )
         }
@@ -122,6 +182,7 @@ fun AppNavigation(
                 }
             )
         }
+
         composable(Screen.ManageBookings.route) {
             ManageBookingsScreen(
                 onBackClick = {
@@ -154,6 +215,7 @@ fun AppNavigation(
                 }
             )
         }
+
         composable(Screen.Home.route) {
             HomeScreen(
                 onNavigateToServices = { _ ->
@@ -196,6 +258,7 @@ fun AppNavigation(
                 }
             )
         }
+
         composable(Screen.BrowseServices.route) {
             BrowseServicesScreen(
                 onBackClick = {
@@ -214,5 +277,52 @@ fun AppNavigation(
                 }
             )
         }
+        composable(Screen.BookAppointment.route) {
+            BookAppointmentScreen(
+                onBackClick = {
+                    navController.popBackStack()
+                },
+                onBookingConfirmed = { date, time, specialist ->
+                    navController.navigate(Screen.AppointmentConfirmed.route)
+                }
+            )
+        }
+        composable(Screen.AppointmentConfirmed.route) {
+            AppointmentConfirmedScreen(
+                onGoMyBookingClick = {
+                    navController.navigate(Screen.ManageBookings.route) {
+                        popUpTo(Screen.BookAppointment.route) { inclusive = true }
+                    }
+                }
+            )
+        }
+        composable(Screen.ProfileCustomer.route) {
+            ProfileScreen(
+                onBackClick = {
+                    navController.popBackStack()
+                },
+                onCancelClick = {
+                    navController.popBackStack()
+                },
+                onSubmitClick = { _, _, _ ->
+
+                }
+            )
+        }
+        composable(Screen.StaffProfile.route) {
+            StaffProfileScreen(
+                onBackClick = {
+                    navController.popBackStack()
+                },
+                onViewScheduleClick = {
+                    navController.navigate(Screen.AllAppointments.route)
+                },
+                onEditProfileClick = {
+
+                }
+            )
+        }
     }
-}
+
+    }
+
