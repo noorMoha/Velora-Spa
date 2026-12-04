@@ -21,6 +21,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.veloraspa.app.ui.theme.VeloraspaTheme
+import com.veloraspa.app.ui.viewmodel.AuthViewModel
 
 enum class LoginRole {
     CUSTOMER,
@@ -29,6 +30,7 @@ enum class LoginRole {
 
 @Composable
 fun LoginScreen(
+    authViewModel: AuthViewModel? = null,
     onLoginSuccess: (LoginRole) -> Unit = {},
     onForgotPasswordClick: () -> Unit = {},
     onSignUpClick: () -> Unit = {},
@@ -38,6 +40,9 @@ fun LoginScreen(
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var passwordVisible by remember { mutableStateOf(false) }
+
+    val uiState by authViewModel?.uiState?.collectAsState()
+        ?: remember { mutableStateOf(com.veloraspa.app.ui.viewmodel.AuthUiState()) }
 
     val colorScheme = MaterialTheme.colorScheme
     val typography = MaterialTheme.typography
@@ -55,7 +60,6 @@ fun LoginScreen(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-            // العنوان الرئيسي
             Text(
                 text = "Welcome Back!",
                 style = typography.titleLarge.copy(
@@ -83,7 +87,10 @@ fun LoginScreen(
                         .weight(1f)
                         .fillMaxHeight()
                         .clip(RoundedCornerShape(18.dp))
-                        .clickable { selectedRole = LoginRole.CUSTOMER },
+                        .clickable {
+                            selectedRole = LoginRole.CUSTOMER
+                            authViewModel?.clearMessages()
+                        },
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
@@ -112,7 +119,10 @@ fun LoginScreen(
                         .weight(1f)
                         .fillMaxHeight()
                         .clip(RoundedCornerShape(18.dp))
-                        .clickable { selectedRole = LoginRole.ADMIN_STAFF },
+                        .clickable {
+                            selectedRole = LoginRole.ADMIN_STAFF
+                            authViewModel?.clearMessages()
+                        },
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
@@ -135,7 +145,10 @@ fun LoginScreen(
             // حقل البريد الإلكتروني
             OutlinedTextField(
                 value = email,
-                onValueChange = { email = it },
+                onValueChange = {
+                    email = it
+                    authViewModel?.clearMessages()
+                },
                 placeholder = {
                     Text(
                         text = "Email Address",
@@ -164,7 +177,10 @@ fun LoginScreen(
             // حقل كلمة المرور
             OutlinedTextField(
                 value = password,
-                onValueChange = { password = it },
+                onValueChange = {
+                    password = it
+                    authViewModel?.clearMessages()
+                },
                 placeholder = {
                     Text(
                         text = "Password",
@@ -200,6 +216,27 @@ fun LoginScreen(
                     .height(54.dp)
             )
 
+            // رسالة الخطأ أو التنبيه إن وجدت
+            uiState.errorMessage?.let { error ->
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    text = error,
+                    style = typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
+                    color = colorScheme.error,
+                    modifier = Modifier.fillMaxWidth(0.88f)
+                )
+            }
+
+            uiState.infoMessage?.let { info ->
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    text = info,
+                    style = typography.bodySmall.copy(fontWeight = FontWeight.Medium),
+                    color = colorScheme.primary,
+                    modifier = Modifier.fillMaxWidth(0.88f)
+                )
+            }
+
             Spacer(modifier = Modifier.height(8.dp))
 
             // رابط نسيان كلمة المرور
@@ -224,7 +261,25 @@ fun LoginScreen(
 
             // زر تسجيل الدخول
             Button(
-                onClick = { onLoginSuccess(selectedRole) },
+                onClick = {
+                    if (authViewModel == null) {
+                        onLoginSuccess(selectedRole)
+                    } else {
+                        when (selectedRole) {
+                            LoginRole.CUSTOMER -> {
+                                authViewModel.loginCustomer(email, password) {
+                                    onLoginSuccess(LoginRole.CUSTOMER)
+                                }
+                            }
+                            LoginRole.ADMIN_STAFF -> {
+                                authViewModel.loginAdminOrStaff(email, password) {
+                                    onLoginSuccess(LoginRole.ADMIN_STAFF)
+                                }
+                            }
+                        }
+                    }
+                },
+                enabled = !uiState.isLoading,
                 shape = RoundedCornerShape(26.dp),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = colorScheme.primary,
@@ -234,14 +289,22 @@ fun LoginScreen(
                     .fillMaxWidth(0.76f)
                     .height(50.dp)
             ) {
-                Text(
-                    text = "Login",
-                    style = typography.titleMedium.copy(
-                        fontSize = 18.sp,
-                        fontWeight = FontWeight.Bold
-                    ),
-                    color = colorScheme.onPrimary
-                )
+                if (uiState.isLoading) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(22.dp),
+                        color = colorScheme.onPrimary,
+                        strokeWidth = 2.dp
+                    )
+                } else {
+                    Text(
+                        text = "Login",
+                        style = typography.titleMedium.copy(
+                            fontSize = 18.sp,
+                            fontWeight = FontWeight.Bold
+                        ),
+                        color = colorScheme.onPrimary
+                    )
+                }
             }
 
             Spacer(modifier = Modifier.height(22.dp))

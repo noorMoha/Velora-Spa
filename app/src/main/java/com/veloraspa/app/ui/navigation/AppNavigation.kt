@@ -1,14 +1,21 @@
 package com.veloraspa.app.ui.navigation
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import com.veloraspa.app.data.AuthRepository
+import com.veloraspa.app.data.local.VeloraDatabase
 import com.veloraspa.app.model.Service
 import com.veloraspa.app.ui.screens.AdminDashboardScreen
 import com.veloraspa.app.ui.screens.AdminStaffLoginScreen
 import com.veloraspa.app.ui.screens.AllAppointmentsScreen
+import com.veloraspa.app.ui.screens.AppointmentConfirmedScreen
+import com.veloraspa.app.ui.screens.BookAppointmentScreen
 import com.veloraspa.app.ui.screens.BrowseServicesScreen
 import com.veloraspa.app.ui.screens.EditAddServiceScreen
 import com.veloraspa.app.ui.screens.FavoritesScreen
@@ -17,14 +24,13 @@ import com.veloraspa.app.ui.screens.LoginScreen
 import com.veloraspa.app.ui.screens.ManageBookingsScreen
 import com.veloraspa.app.ui.screens.ManageServicesScreen
 import com.veloraspa.app.ui.screens.OurSpecialistsScreen
+import com.veloraspa.app.ui.screens.ProfileScreen
 import com.veloraspa.app.ui.screens.ServiceDetailsScreen
 import com.veloraspa.app.ui.screens.SignUpScreen
 import com.veloraspa.app.ui.screens.SplashScreen
 import com.veloraspa.app.ui.screens.StaffAndReviewsScreen
-import com.veloraspa.app.ui.screens.BookAppointmentScreen
-import com.veloraspa.app.ui.screens.ProfileScreen
 import com.veloraspa.app.ui.screens.StaffProfileScreen
-import com.veloraspa.app.ui.screens.AppointmentConfirmedScreen
+import com.veloraspa.app.ui.viewmodel.AuthViewModel
 
 sealed class Screen(val route: String) {
     object Splash : Screen("splash")
@@ -52,6 +58,15 @@ sealed class Screen(val route: String) {
 fun AppNavigation(
     navController: NavHostController = rememberNavController()
 ) {
+    val context = LocalContext.current
+    val authRepository = remember(context) {
+        val database = VeloraDatabase.getDatabase(context)
+        AuthRepository(database.userDao())
+    }
+    val authViewModel: AuthViewModel = viewModel(
+        factory = AuthViewModel.Factory(authRepository)
+    )
+
     NavHost(
         navController = navController,
         startDestination = Screen.Splash.route
@@ -70,6 +85,7 @@ fun AppNavigation(
 
         composable(Screen.Login.route) {
             LoginScreen(
+                authViewModel = authViewModel,
                 onLoginSuccess = {
                     navController.navigate(Screen.Home.route) {
                         popUpTo(Screen.Splash.route) { inclusive = true }
@@ -89,6 +105,7 @@ fun AppNavigation(
 
         composable(Screen.SignUp.route) {
             SignUpScreen(
+                authViewModel = authViewModel,
                 onSignUpSuccess = {
                     navController.navigate(Screen.Home.route) {
                         popUpTo(Screen.Splash.route) { inclusive = true }
@@ -107,6 +124,7 @@ fun AppNavigation(
 
         composable(Screen.AdminStaffLogin.route) {
             AdminStaffLoginScreen(
+                authViewModel = authViewModel,
                 onSwitchToCustomer = {
                     navController.popBackStack()
                 },
@@ -129,7 +147,7 @@ fun AppNavigation(
                 onSearchClick = {
                     // TODO: Handle search
                 },
-                onSelectClick = { specialist ->
+                onSelectClick = { _ ->
                     navController.navigate(Screen.BookAppointment.route)
                 }
             )
@@ -188,7 +206,7 @@ fun AppNavigation(
                 onBackClick = {
                     navController.popBackStack()
                 },
-                onRescheduleClick = { booking ->
+                onRescheduleClick = { _ ->
                     navController.navigate(Screen.BookAppointment.route)
                 }
             )
@@ -199,10 +217,10 @@ fun AppNavigation(
                 onBackClick = {
                     navController.popBackStack()
                 },
-                onBookServiceClick = { service ->
+                onBookServiceClick = { _ ->
                     navController.navigate(Screen.BookAppointment.route)
                 },
-                onSelectSpecialistClick = { specialist ->
+                onSelectSpecialistClick = { _ ->
                     navController.navigate(Screen.BookAppointment.route)
                 }
             )
@@ -264,7 +282,7 @@ fun AppNavigation(
                 onBackClick = {
                     navController.popBackStack()
                 },
-                onBookService = { service ->
+                onBookService = { _ ->
                     navController.navigate(Screen.ServiceDetails.route)
                 }
             )
@@ -277,16 +295,18 @@ fun AppNavigation(
                 }
             )
         }
+
         composable(Screen.BookAppointment.route) {
             BookAppointmentScreen(
                 onBackClick = {
                     navController.popBackStack()
                 },
-                onBookingConfirmed = { date, time, specialist ->
+                onBookingConfirmed = { _, _, _ ->
                     navController.navigate(Screen.AppointmentConfirmed.route)
                 }
             )
         }
+
         composable(Screen.AppointmentConfirmed.route) {
             AppointmentConfirmedScreen(
                 onGoMyBookingClick = {
@@ -296,6 +316,7 @@ fun AppNavigation(
                 }
             )
         }
+
         composable(Screen.ProfileCustomer.route) {
             ProfileScreen(
                 onBackClick = {
@@ -305,10 +326,10 @@ fun AppNavigation(
                     navController.popBackStack()
                 },
                 onSubmitClick = { _, _, _ ->
-
                 }
             )
         }
+
         composable(Screen.StaffProfile.route) {
             StaffProfileScreen(
                 onBackClick = {
@@ -318,11 +339,8 @@ fun AppNavigation(
                     navController.navigate(Screen.AllAppointments.route)
                 },
                 onEditProfileClick = {
-
                 }
             )
         }
     }
-
-    }
-
+}

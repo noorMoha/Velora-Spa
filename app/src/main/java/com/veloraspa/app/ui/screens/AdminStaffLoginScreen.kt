@@ -27,9 +27,12 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.veloraspa.app.ui.theme.VeloraspaTheme
+import com.veloraspa.app.ui.viewmodel.AuthUiState
+import com.veloraspa.app.ui.viewmodel.AuthViewModel
 
 @Composable
 fun AdminStaffLoginScreen(
+    authViewModel: AuthViewModel? = null,
     onSwitchToCustomer: () -> Unit = {},
     onSignInAsStaff: () -> Unit = {},
     onContactHrClick: () -> Unit = {}
@@ -37,6 +40,9 @@ fun AdminStaffLoginScreen(
     var employeeEmailOrId by remember { mutableStateOf("") }
     var accessPassword by remember { mutableStateOf("") }
     var passwordVisible by remember { mutableStateOf(false) }
+
+    val uiState by authViewModel?.uiState?.collectAsState()
+        ?: remember { mutableStateOf(AuthUiState()) }
 
     val colorScheme = MaterialTheme.colorScheme
     val typography = MaterialTheme.typography
@@ -73,7 +79,10 @@ fun AdminStaffLoginScreen(
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxHeight()
-                        .clickable { onSwitchToCustomer() },
+                        .clickable {
+                            authViewModel?.clearMessages()
+                            onSwitchToCustomer()
+                        },
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
@@ -136,7 +145,10 @@ fun AdminStaffLoginScreen(
             // حقل البريد الوظيفي أو الرقم الوظيفي
             OutlinedTextField(
                 value = employeeEmailOrId,
-                onValueChange = { employeeEmailOrId = it },
+                onValueChange = {
+                    employeeEmailOrId = it
+                    authViewModel?.clearMessages()
+                },
                 placeholder = {
                     Text(
                         text = "Employee Email/ ID",
@@ -158,7 +170,10 @@ fun AdminStaffLoginScreen(
             // حقل كلمة مرور الدخول
             OutlinedTextField(
                 value = accessPassword,
-                onValueChange = { accessPassword = it },
+                onValueChange = {
+                    accessPassword = it
+                    authViewModel?.clearMessages()
+                },
                 placeholder = {
                     Text(
                         text = "Access Password",
@@ -186,11 +201,31 @@ fun AdminStaffLoginScreen(
                     .height(54.dp)
             )
 
+            uiState.errorMessage?.let { error ->
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    text = error,
+                    style = typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
+                    color = colorScheme.error,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth(0.88f)
+                )
+            }
+
             Spacer(modifier = Modifier.height(34.dp))
 
             // زر تسجيل الدخول كموظف/إداري
             Button(
-                onClick = onSignInAsStaff,
+                onClick = {
+                    if (authViewModel == null) {
+                        onSignInAsStaff()
+                    } else {
+                        authViewModel.loginAdminOrStaff(employeeEmailOrId, accessPassword) {
+                            onSignInAsStaff()
+                        }
+                    }
+                },
+                enabled = !uiState.isLoading,
                 shape = RoundedCornerShape(26.dp),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = colorScheme.primary,
@@ -200,14 +235,22 @@ fun AdminStaffLoginScreen(
                     .fillMaxWidth(0.76f)
                     .height(50.dp)
             ) {
-                Text(
-                    text = "Sign in as Staff",
-                    style = typography.titleMedium.copy(
-                        fontSize = 18.sp,
-                        fontWeight = FontWeight.Bold
-                    ),
-                    color = colorScheme.onPrimary
-                )
+                if (uiState.isLoading) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(22.dp),
+                        color = colorScheme.onPrimary,
+                        strokeWidth = 2.dp
+                    )
+                } else {
+                    Text(
+                        text = "Sign in as Staff",
+                        style = typography.titleMedium.copy(
+                            fontSize = 18.sp,
+                            fontWeight = FontWeight.Bold
+                        ),
+                        color = colorScheme.onPrimary
+                    )
+                }
             }
 
             Spacer(modifier = Modifier.height(14.dp))
