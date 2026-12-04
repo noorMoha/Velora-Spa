@@ -4,10 +4,18 @@ import android.content.Context
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
+import com.veloraspa.app.data.UserDao
+import com.veloraspa.app.data.UserEntity
 
 @Database(
-    entities = [Specialist::class, Favorite::class, ServiceEntity::class, BookingEntity::class],
-    version = 4,
+    entities = [
+        Specialist::class,
+        Favorite::class,
+        ServiceEntity::class,
+        BookingEntity::class,
+        UserEntity::class
+    ],
+    version = 5,
     exportSchema = false
 )
 abstract class VeloraDatabase : RoomDatabase() {
@@ -19,6 +27,8 @@ abstract class VeloraDatabase : RoomDatabase() {
     abstract fun serviceDao(): ServiceDao
 
     abstract fun bookingDao(): BookingDao
+
+    abstract fun userDao(): UserDao
 
     companion object {
         @Volatile
