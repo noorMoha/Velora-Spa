@@ -24,4 +24,7 @@ interface SpecialistDao {
 
     @Delete
     suspend fun delete(specialist: Specialist)
+
+    @Query("SELECT COUNT(*) FROM specialists WHERE is_active = 1")
+    fun getActiveSpecialistsCount(): Flow<Int>
 }
