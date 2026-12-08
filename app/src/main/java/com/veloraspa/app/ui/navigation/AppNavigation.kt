@@ -23,12 +23,12 @@ import com.veloraspa.app.ui.screens.HomeScreen
 import com.veloraspa.app.ui.screens.LoginScreen
 import com.veloraspa.app.ui.screens.ManageBookingsScreen
 import com.veloraspa.app.ui.screens.ManageServicesScreen
-import com.veloraspa.app.ui.screens.OurSpecialistsScreen
+import com.veloraspa.app.ui.screens.OurSpecialistsRoute
 import com.veloraspa.app.ui.screens.ProfileScreen
 import com.veloraspa.app.ui.screens.ServiceDetailsScreen
 import com.veloraspa.app.ui.screens.SignUpScreen
 import com.veloraspa.app.ui.screens.SplashScreen
-import com.veloraspa.app.ui.screens.StaffAndReviewsScreen
+import com.veloraspa.app.ui.screens.StaffAndReviewsRoute
 import com.veloraspa.app.ui.screens.StaffProfileScreen
 import com.veloraspa.app.ui.viewmodel.AuthViewModel
 
@@ -140,12 +140,9 @@ fun AppNavigation(
         }
 
         composable(Screen.OurSpecialists.route) {
-            OurSpecialistsScreen(
+            OurSpecialistsRoute(
                 onBackClick = {
                     navController.popBackStack()
-                },
-                onSearchClick = {
-                    // TODO: Handle search
                 },
                 onSelectClick = { _ ->
                     navController.navigate(Screen.BookAppointment.route)
@@ -154,7 +151,7 @@ fun AppNavigation(
         }
 
         composable(Screen.StaffAndReviews.route) {
-            StaffAndReviewsScreen(
+            StaffAndReviewsRoute(
                 onBackClick = {
                     navController.popBackStack()
                 }
