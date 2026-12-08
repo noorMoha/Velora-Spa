@@ -1,3 +1,11 @@
 <resources>
     <string name="app_name">veloraspa</string>
+    <string name="service_details_title">Service Details</string>
+    <string name="service_image_desc">Service image</string>
+    <string name="back_button_desc">Back</string>
+    <string name="favorite_button_desc">Toggle favorite</string>
+    <string name="book_now">Book Now</string>
+    <string name="favorite">Favorite</string>
+    <string name="service_not_found">Service details are unavailable.</string>
+    <string name="price_duration_format">$%1$s • %2$s</string>
 </resources>
