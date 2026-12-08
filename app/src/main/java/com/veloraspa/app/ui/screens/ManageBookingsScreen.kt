@@ -15,6 +15,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -22,6 +23,7 @@ import androidx.compose.ui.unit.sp
 import com.veloraspa.app.data.MockDataSource
 import com.veloraspa.app.model.Booking
 import com.veloraspa.app.ui.theme.*
+import com.veloraspa.app.util.SpaNotificationHelper
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -29,6 +31,7 @@ fun ManageBookingsScreen(
     onBackClick: () -> Unit = {},
     onRescheduleClick: (Booking) -> Unit = {}
 ) {
+    val context = LocalContext.current
     var selectedTab by remember { mutableIntStateOf(0) }
     val tabs = listOf("Upcoming", "History")
 
@@ -126,6 +129,11 @@ fun ManageBookingsScreen(
                                 val index = bookings.indexOf(booking)
                                 if (index != -1) {
                                     bookings[index] = booking.copy(status = "Cancelled")
+                                    SpaNotificationHelper.showImportantNotification(
+                                        context = context,
+                                        title = "Velora Spa • Booking Cancelled",
+                                        message = "Your ${booking.serviceName} appointment (#${booking.bookingId}) has been cancelled."
+                                    )
                                 }
                             },
                             onRescheduleClick = { onRescheduleClick(booking) }

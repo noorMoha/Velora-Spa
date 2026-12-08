@@ -28,7 +28,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.veloraspa.app.ui.theme.*
-
+import com.veloraspa.app.util.SpaNotificationHelper
 
 private val CalendarAccentSurface = Color(0xFFF3B8BE)
 private val UnselectedSlotSurface = Color(0xFFF3D4D8)
@@ -185,6 +185,11 @@ fun BookAppointmentScreen(
             Button(
                 onClick = {
                     val formattedDate = "Dec $selectedDay, 2026"
+                    SpaNotificationHelper.showImportantNotification(
+                        context = context,
+                        title = "Velora Spa • Booking Confirmed",
+                        message = "Appointment with $specialistName on $formattedDate at $selectedTime."
+                    )
                     onBookingConfirmed(formattedDate, selectedTime, specialistName)
                     Toast.makeText(
                         context,

@@ -17,10 +17,12 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.veloraspa.app.util.SpaNotificationHelper
 
 data class ManagedServiceItem(
     val id: Int,
@@ -33,6 +35,7 @@ data class ManagedServiceItem(
 fun ManageServicesScreen(
     onBackClick: () -> Unit = {}
 ) {
+    val context = LocalContext.current
     val backgroundPink = Color(0xFFF3E5E6)
     val darkBrown = Color(0xFF5D3A24)
     val cardCream = Color(0xFFF3EAD8)
@@ -251,6 +254,11 @@ fun ManageServicesScreen(
                                         val index = services.indexOfFirst { it.id == service.id }
                                         if (index != -1) {
                                             services[index] = service.copy(isActive = checked)
+                                            SpaNotificationHelper.showImportantNotification(
+                                                context = context,
+                                                title = "Velora Spa • Service Status",
+                                                message = "${service.name} is now ${if (checked) "active" else "inactive"}."
+                                            )
                                         }
                                     },
                                     colors = SwitchDefaults.colors(
@@ -264,7 +272,14 @@ fun ManageServicesScreen(
                                 )
 
                                 IconButton(
-                                    onClick = { services.remove(service) },
+                                    onClick = {
+                                        services.remove(service)
+                                        SpaNotificationHelper.showImportantNotification(
+                                            context = context,
+                                            title = "Velora Spa • Service Deleted",
+                                            message = "${service.name} has been removed from services."
+                                        )
+                                    },
                                     modifier = Modifier.size(34.dp)
                                 ) {
                                     Icon(
@@ -336,12 +351,22 @@ fun ManageServicesScreen(
                             if (current == null) {
                                 val nextId = (services.maxOfOrNull { it.id } ?: 0) + 1
                                 services.add(ManagedServiceItem(nextId, trimmedName, mins, true))
+                                SpaNotificationHelper.showImportantNotification(
+                                    context = context,
+                                    title = "Velora Spa • Service Added",
+                                    message = "$trimmedName ($mins mins) has been added."
+                                )
                             } else {
                                 val idx = services.indexOfFirst { it.id == current.id }
                                 if (idx != -1) {
                                     services[idx] = current.copy(
                                         name = trimmedName,
                                         durationMinutes = mins
+                                    )
+                                    SpaNotificationHelper.showImportantNotification(
+                                        context = context,
+                                        title = "Velora Spa • Service Updated",
+                                        message = "$trimmedName ($mins mins) has been updated."
                                     )
                                 }
                             }
@@ -367,4 +392,3 @@ fun ManageServicesScreen(
 fun ManageServicesScreenPreview() {
     ManageServicesScreen()
 }
-
