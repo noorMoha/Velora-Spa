@@ -20,7 +20,7 @@ import com.veloraspa.app.ui.screens.AllAppointmentsScreen
 import com.veloraspa.app.ui.screens.AppointmentConfirmedScreen
 import com.veloraspa.app.ui.screens.BookAppointmentScreen
 import com.veloraspa.app.ui.screens.BrowseServicesScreen
-import com.veloraspa.app.ui.screens.EditAddServiceScreen
+import com.veloraspa.app.ui.screens.EditAddServiceRoute
 import com.veloraspa.app.ui.screens.FavoritesScreen
 import com.veloraspa.app.ui.screens.HomeScreen
 import com.veloraspa.app.ui.screens.LoginScreen
@@ -34,6 +34,7 @@ import com.veloraspa.app.ui.screens.SplashScreen
 import com.veloraspa.app.ui.screens.StaffAndReviewsScreen
 import com.veloraspa.app.ui.screens.StaffProfileScreen
 import com.veloraspa.app.ui.viewmodel.AuthViewModel
+import com.veloraspa.app.ui.viewmodel.EditAddServiceViewModel
 import com.veloraspa.app.ui.viewmodel.ServiceDetailsViewModel
 
 sealed class Screen(val route: String) {
@@ -212,17 +213,67 @@ fun AppNavigation(
             )
         }
 
-        composable(Screen.EditAddService.route) {
-            EditAddServiceScreen(
-                service = null,
+        composable(
+            route = "${Screen.EditAddService.route}?serviceId={serviceId}",
+            arguments = listOf(
+                navArgument("serviceId") {
+                    type = NavType.StringType
+                    nullable = true
+                    defaultValue = null
+                }
+            )
+        ) { backStackEntry ->
+            val editServiceId = backStackEntry.arguments?.getString("serviceId")
+            val editAddViewModel: EditAddServiceViewModel = viewModel(
+                key = "edit_add_service_${editServiceId ?: "new"}",
+                factory = EditAddServiceViewModel.Factory(
+                    serviceId = editServiceId,
+                    serviceRepository = serviceRepository
+                )
+            )
+            EditAddServiceRoute(
+                viewModel = editAddViewModel,
                 onBackClick = {
                     navController.popBackStack()
                 },
-                onSaveClick = {
+                onSavedSuccess = {
                     navController.popBackStack()
                 },
-                onPreviewClick = {
-                    navController.navigate(Screen.ServiceDetails.route)
+                onPreviewClick = { previewId ->
+                    if (!previewId.isNullOrBlank()) {
+                        navController.navigate("${Screen.ServiceDetails.route}/$previewId")
+                    } else {
+                        navController.navigate(Screen.ServiceDetails.route)
+                    }
+                },
+                onChangeImageClick = {
+                    // TODO: Handle image selection
+                }
+            )
+        }
+
+        composable(Screen.EditAddService.route) {
+            val editAddViewModel: EditAddServiceViewModel = viewModel(
+                key = "edit_add_service_default",
+                factory = EditAddServiceViewModel.Factory(
+                    serviceId = null,
+                    serviceRepository = serviceRepository
+                )
+            )
+            EditAddServiceRoute(
+                viewModel = editAddViewModel,
+                onBackClick = {
+                    navController.popBackStack()
+                },
+                onSavedSuccess = {
+                    navController.popBackStack()
+                },
+                onPreviewClick = { previewId ->
+                    if (!previewId.isNullOrBlank()) {
+                        navController.navigate("${Screen.ServiceDetails.route}/$previewId")
+                    } else {
+                        navController.navigate(Screen.ServiceDetails.route)
+                    }
                 },
                 onChangeImageClick = {
                     // TODO: Handle image selection

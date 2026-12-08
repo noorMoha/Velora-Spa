@@ -8,4 +8,20 @@
     <string name="favorite">Favorite</string>
     <string name="service_not_found">Service details are unavailable.</string>
     <string name="price_duration_format">$%1$s • %2$s</string>
+    <string name="edit_service_title">Edit Service</string>
+    <string name="add_service_title">Add Service</string>
+    <string name="service_image_label">Service Image</string>
+    <string name="change_image">Change Image</string>
+    <string name="service_name_label">Service Name</string>
+    <string name="price_label">Price ($)</string>
+    <string name="duration_minutes_label">Duration (minutes):</string>
+    <string name="category_label">Category</string>
+    <string name="description_label">Description</string>
+    <string name="featured_service_label">Featured Service</string>
+    <string name="available_active_label">Available / Active</string>
+    <string name="yes_label">Yes</string>
+    <string name="assign_specialist_label">Assign Specialist</string>
+    <string name="dropdown_icon_desc">Dropdown</string>
+    <string name="save_changes">Save Changes</string>
+    <string name="preview_button">Preview</string>
 </resources>
