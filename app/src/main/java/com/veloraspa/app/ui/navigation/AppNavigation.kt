@@ -5,12 +5,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
 import com.veloraspa.app.data.AuthRepository
 import com.veloraspa.app.data.local.VeloraDatabase
-import com.veloraspa.app.model.Service
+import com.veloraspa.app.data.repository.FavoriteRepository
+import com.veloraspa.app.data.repository.ServiceRepository
 import com.veloraspa.app.ui.screens.AdminDashboardScreen
 import com.veloraspa.app.ui.screens.AdminStaffLoginScreen
 import com.veloraspa.app.ui.screens.AllAppointmentsScreen
@@ -25,12 +28,13 @@ import com.veloraspa.app.ui.screens.ManageBookingsScreen
 import com.veloraspa.app.ui.screens.ManageServicesScreen
 import com.veloraspa.app.ui.screens.OurSpecialistsRoute
 import com.veloraspa.app.ui.screens.ProfileScreen
-import com.veloraspa.app.ui.screens.ServiceDetailsScreen
+import com.veloraspa.app.ui.screens.ServiceDetailsRoute
 import com.veloraspa.app.ui.screens.SignUpScreen
 import com.veloraspa.app.ui.screens.SplashScreen
 import com.veloraspa.app.ui.screens.StaffAndReviewsRoute
 import com.veloraspa.app.ui.screens.StaffProfileScreen
 import com.veloraspa.app.ui.viewmodel.AuthViewModel
+import com.veloraspa.app.ui.viewmodel.ServiceDetailsViewModel
 
 sealed class Screen(val route: String) {
     object Splash : Screen("splash")
@@ -59,10 +63,11 @@ fun AppNavigation(
     navController: NavHostController = rememberNavController()
 ) {
     val context = LocalContext.current
-    val authRepository = remember(context) {
-        val database = VeloraDatabase.getDatabase(context)
-        AuthRepository(database.userDao())
-    }
+    val database = remember(context) { VeloraDatabase.getDatabase(context) }
+    val authRepository = remember(database) { AuthRepository(database.userDao()) }
+    val serviceRepository = remember(database) { ServiceRepository(database.serviceDao()) }
+    val favoriteRepository = remember(database) { FavoriteRepository(database.favoriteDao()) }
+
     val authViewModel: AuthViewModel = viewModel(
         factory = AuthViewModel.Factory(authRepository)
     )
@@ -158,24 +163,48 @@ fun AppNavigation(
             )
         }
 
-        composable(Screen.ServiceDetails.route) {
-            ServiceDetailsScreen(
-                service = Service(
-                    id = "1",
-                    name = "Signature Massage",
-                    description = "Experience ultimate relaxation with our signature treatment, combining Swedish and deep tissue techniques.",
-                    price = 90.0,
-                    duration = "60",
-                    category = "Massage Therapy"
-                ),
+        composable(
+            route = "${Screen.ServiceDetails.route}/{serviceId}",
+            arguments = listOf(navArgument("serviceId") { type = NavType.StringType })
+        ) { backStackEntry ->
+            val serviceId = backStackEntry.arguments?.getString("serviceId").orEmpty().ifBlank { "1" }
+            val detailsViewModel: ServiceDetailsViewModel = viewModel(
+                key = "service_details_$serviceId",
+                factory = ServiceDetailsViewModel.Factory(
+                    serviceId = serviceId,
+                    userId = 0,
+                    serviceRepository = serviceRepository,
+                    favoriteRepository = favoriteRepository
+                )
+            )
+            ServiceDetailsRoute(
+                viewModel = detailsViewModel,
                 onBackClick = {
                     navController.popBackStack()
                 },
-                onBookClick = {
+                onBookClick = { _ ->
                     navController.navigate(Screen.BookAppointment.route)
+                }
+            )
+        }
+
+        composable(Screen.ServiceDetails.route) {
+            val detailsViewModel: ServiceDetailsViewModel = viewModel(
+                key = "service_details_default",
+                factory = ServiceDetailsViewModel.Factory(
+                    serviceId = "1",
+                    userId = 0,
+                    serviceRepository = serviceRepository,
+                    favoriteRepository = favoriteRepository
+                )
+            )
+            ServiceDetailsRoute(
+                viewModel = detailsViewModel,
+                onBackClick = {
+                    navController.popBackStack()
                 },
-                onFavoriteClick = {
-                    // TODO: Toggle favorite state
+                onBookClick = { _ ->
+                    navController.navigate(Screen.BookAppointment.route)
                 }
             )
         }

@@ -1,6 +1,16 @@
 <resources>
     <string name="app_name">veloraspa</string>
 
+    <!-- Service Details -->
+    <string name="service_details_title">Service Details</string>
+    <string name="service_image_desc">Service image</string>
+    <string name="back_button_desc">Back</string>
+    <string name="favorite_button_desc">Toggle favorite</string>
+    <string name="book_now">Book Now</string>
+    <string name="favorite">Favorite</string>
+    <string name="service_not_found">Service details are unavailable.</string>
+    <string name="price_duration_format">$%1$s • %2$s</string>
+
     <!-- Specialists & Admin Staff -->
     <string name="our_specialists_title">Our Specialists</string>
     <string name="search_specialists_hint">Search by name or specialty</string>
@@ -26,6 +36,7 @@
     <string name="cancel_button">Cancel</string>
     <string name="update_button">Update</string>
     <string name="schedule_dialog_title">Schedule - %1$s</string>
-    <string name="working_days_hours">Working Days &amp; Hours:</string><string name="cd_back">Back</string>
+    <string name="working_days_hours">Working Days &amp; Hours:</string>
+    <string name="cd_back">Back</string>
     <string name="select_button">Select</string>
 </resources>
