@@ -2,7 +2,18 @@ package com.veloraspa.app.ui.screens
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -12,44 +23,102 @@ import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Star
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.veloraspa.app.data.MockDataSource
-import com.veloraspa.app.model.Service
-import com.veloraspa.app.model.Specialist
-import com.veloraspa.app.ui.theme.*
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.veloraspa.app.R
+import com.veloraspa.app.data.local.ServiceEntity
+import com.veloraspa.app.data.local.Specialist
+import com.veloraspa.app.ui.theme.CardBackground
+import com.veloraspa.app.ui.theme.DarkBrown
+import com.veloraspa.app.ui.theme.PinkBackground
+import com.veloraspa.app.ui.theme.SoftBrown
+import com.veloraspa.app.ui.theme.StarYellow
+import com.veloraspa.app.ui.viewmodel.BookingsAndFavoritesUiState
+import com.veloraspa.app.ui.viewmodel.BookingsAndFavoritesViewModel
+import com.veloraspa.app.ui.viewmodel.FavoritesTab
+
+private val FavoriteHeartRed = Color(0xFFD32F2F)
+
+@Composable
+fun FavoritesRoute(
+    viewModel: BookingsAndFavoritesViewModel,
+    onBackClick: () -> Unit = {},
+    onBookServiceClick: (ServiceEntity) -> Unit = {},
+    onSelectSpecialistClick: (Specialist) -> Unit = {}
+) {
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+
+    FavoritesScreen(
+        uiState = uiState,
+        onBackClick = onBackClick,
+        onTabSelected = viewModel::onFavoritesTabSelected,
+        onRemoveServiceClick = viewModel::onRemoveFavoriteService,
+        onRemoveSpecialistClick = viewModel::onRemoveFavoriteSpecialist,
+        onBookServiceClick = onBookServiceClick,
+        onSelectSpecialistClick = onSelectSpecialistClick,
+        onMessageShown = viewModel::onMessageShown
+    )
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun FavoritesScreen(
+    uiState: BookingsAndFavoritesUiState,
     onBackClick: () -> Unit = {},
-    onBookServiceClick: (Service) -> Unit = {},
-    onSelectSpecialistClick: (Specialist) -> Unit = {}
+    onTabSelected: (FavoritesTab) -> Unit = {},
+    onRemoveServiceClick: (ServiceEntity) -> Unit = {},
+    onRemoveSpecialistClick: (Specialist) -> Unit = {},
+    onBookServiceClick: (ServiceEntity) -> Unit = {},
+    onSelectSpecialistClick: (Specialist) -> Unit = {},
+    onMessageShown: () -> Unit = {}
 ) {
-    var selectedTab by remember { mutableIntStateOf(0) }
-    val tabs = listOf("Services", "Specialists")
+    val context = LocalContext.current
+    val snackbarHostState = remember { SnackbarHostState() }
 
-    val favoriteServices = remember {
-        mutableStateListOf<Service>().apply { addAll(MockDataSource.servicesList) }
-    }
-    val favoriteSpecialists = remember {
-        mutableStateListOf<Specialist>().apply { addAll(MockDataSource.specialistsList.take(2)) }
+    LaunchedEffect(uiState.messageRes) {
+        val messageRes = uiState.messageRes
+        if (messageRes != null) {
+            snackbarHostState.showSnackbar(context.getString(messageRes))
+            onMessageShown()
+        }
     }
 
     Scaffold(
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             TopAppBar(
                 title = {
                     Text(
-                        text = "My Favorites",
+                        text = stringResource(R.string.my_favorites_title),
                         fontWeight = FontWeight.Bold,
                         color = DarkBrown,
                         fontSize = 20.sp
@@ -59,7 +128,7 @@ fun FavoritesScreen(
                     IconButton(onClick = onBackClick) {
                         Icon(
                             imageVector = Icons.Default.ArrowBack,
-                            contentDescription = "Back",
+                            contentDescription = stringResource(R.string.cd_back),
                             tint = DarkBrown
                         )
                     }
@@ -80,62 +149,61 @@ fun FavoritesScreen(
                     .padding(horizontal = 16.dp, vertical = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                tabs.forEachIndexed { index, title ->
-                    val isSelected = selectedTab == index
-                    Button(
-                        onClick = { selectedTab = index },
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(40.dp),
-                        shape = RoundedCornerShape(50),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = if (isSelected) DarkBrown else CardBackground
-                        ),
-                        border = if (!isSelected) BorderStroke(1.dp, DarkBrown.copy(alpha = 0.3f)) else null
-                    ) {
-                        Text(
-                            text = title,
-                            color = if (isSelected) Color.White else DarkBrown,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 14.sp
-                        )
-                    }
-                }
+                SpaTabButton(
+                    textRes = R.string.favorites_tab_services,
+                    isSelected = uiState.selectedFavoritesTab == FavoritesTab.SERVICES,
+                    onClick = { onTabSelected(FavoritesTab.SERVICES) }
+                )
+                SpaTabButton(
+                    textRes = R.string.favorites_tab_specialists,
+                    isSelected = uiState.selectedFavoritesTab == FavoritesTab.SPECIALISTS,
+                    onClick = { onTabSelected(FavoritesTab.SPECIALISTS) }
+                )
             }
 
-            if (selectedTab == 0) {
-                if (favoriteServices.isEmpty()) {
-                    EmptyFavoritesState(message = "No favorite services saved yet.")
-                } else {
-                    LazyColumn(
-                        modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(16.dp)
-                    ) {
-                        items(favoriteServices) { service ->
-                            FavoriteServiceCard(
-                                service = service,
-                                onRemoveFavorite = { favoriteServices.remove(service) },
-                                onBookClick = { onBookServiceClick(service) }
-                            )
+            when {
+                uiState.isLoading -> {
+                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        CircularProgressIndicator(color = DarkBrown)
+                    }
+                }
+
+                uiState.selectedFavoritesTab == FavoritesTab.SERVICES -> {
+                    if (uiState.favoriteServices.isEmpty()) {
+                        SpaEmptyState(messageRes = R.string.favorites_empty_services)
+                    } else {
+                        LazyColumn(
+                            modifier = Modifier.fillMaxSize(),
+                            contentPadding = PaddingValues(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(16.dp)
+                        ) {
+                            items(uiState.favoriteServices, key = { it.id }) { service ->
+                                FavoriteServiceCard(
+                                    service = service,
+                                    onRemoveFavorite = { onRemoveServiceClick(service) },
+                                    onBookClick = { onBookServiceClick(service) }
+                                )
+                            }
                         }
                     }
                 }
-            } else {
-                if (favoriteSpecialists.isEmpty()) {
-                    EmptyFavoritesState(message = "No favorite specialists saved yet.")
-                } else {
-                    LazyColumn(
-                        modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(16.dp)
-                    ) {
-                        items(favoriteSpecialists) { specialist ->
-                            FavoriteSpecialistCard(
-                                specialist = specialist,
-                                onRemoveFavorite = { favoriteSpecialists.remove(specialist) },
-                                onSelectClick = { onSelectSpecialistClick(specialist) }
-                            )
+
+                else -> {
+                    if (uiState.favoriteSpecialists.isEmpty()) {
+                        SpaEmptyState(messageRes = R.string.favorites_empty_specialists)
+                    } else {
+                        LazyColumn(
+                            modifier = Modifier.fillMaxSize(),
+                            contentPadding = PaddingValues(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(16.dp)
+                        ) {
+                            items(uiState.favoriteSpecialists, key = { it.id }) { specialist ->
+                                FavoriteSpecialistCard(
+                                    specialist = specialist,
+                                    onRemoveFavorite = { onRemoveSpecialistClick(specialist) },
+                                    onSelectClick = { onSelectSpecialistClick(specialist) }
+                                )
+                            }
                         }
                     }
                 }
@@ -145,22 +213,8 @@ fun FavoritesScreen(
 }
 
 @Composable
-fun EmptyFavoritesState(message: String) {
-    Box(
-        modifier = Modifier.fillMaxSize(),
-        contentAlignment = Alignment.Center
-    ) {
-        Text(
-            text = message,
-            color = SoftBrown,
-            fontSize = 15.sp
-        )
-    }
-}
-
-@Composable
 fun FavoriteServiceCard(
-    service: Service,
+    service: ServiceEntity,
     onRemoveFavorite: () -> Unit,
     onBookClick: () -> Unit
 ) {
@@ -205,8 +259,8 @@ fun FavoriteServiceCard(
                 IconButton(onClick = onRemoveFavorite) {
                     Icon(
                         imageVector = Icons.Default.Favorite,
-                        contentDescription = "Remove Favorite",
-                        tint = Color(0xFFD32F2F)
+                        contentDescription = stringResource(R.string.favorites_cd_remove),
+                        tint = FavoriteHeartRed
                     )
                 }
             }
@@ -229,7 +283,7 @@ fun FavoriteServiceCard(
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        text = "$${service.price.toInt()}",
+                        text = stringResource(R.string.favorites_price_format, service.price.toInt()),
                         fontWeight = FontWeight.Bold,
                         fontSize = 16.sp,
                         color = DarkBrown
@@ -237,7 +291,7 @@ fun FavoriteServiceCard(
                     Spacer(modifier = Modifier.width(12.dp))
                     Icon(
                         imageVector = Icons.Default.Schedule,
-                        contentDescription = "Duration",
+                        contentDescription = stringResource(R.string.favorites_cd_duration),
                         tint = SoftBrown,
                         modifier = Modifier.size(15.dp)
                     )
@@ -257,7 +311,7 @@ fun FavoriteServiceCard(
                     contentPadding = PaddingValues(horizontal = 16.dp)
                 ) {
                     Text(
-                        text = "Book Now",
+                        text = stringResource(R.string.book_now),
                         color = Color.White,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold
@@ -311,7 +365,7 @@ fun FavoriteSpecialistCard(
                     color = DarkBrown
                 )
                 Text(
-                    text = specialist.title,
+                    text = specialist.specialty,
                     fontSize = 12.sp,
                     color = SoftBrown
                 )
@@ -319,13 +373,13 @@ fun FavoriteSpecialistCard(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(
                         imageVector = Icons.Default.Star,
-                        contentDescription = "Rating",
+                        contentDescription = stringResource(R.string.cd_specialist_rating),
                         tint = StarYellow,
                         modifier = Modifier.size(14.dp)
                     )
                     Spacer(modifier = Modifier.width(4.dp))
                     Text(
-                        text = "${specialist.rating}",
+                        text = specialist.rating.toString(),
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
                         color = DarkBrown
@@ -340,8 +394,8 @@ fun FavoriteSpecialistCard(
                 ) {
                     Icon(
                         imageVector = Icons.Default.Favorite,
-                        contentDescription = "Remove Favorite",
-                        tint = Color(0xFFD32F2F),
+                        contentDescription = stringResource(R.string.favorites_cd_remove),
+                        tint = FavoriteHeartRed,
                         modifier = Modifier.size(20.dp)
                     )
                 }
@@ -354,7 +408,7 @@ fun FavoriteSpecialistCard(
                     contentPadding = PaddingValues(horizontal = 12.dp)
                 ) {
                     Text(
-                        text = "Select",
+                        text = stringResource(R.string.select_button),
                         color = DarkBrown,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold
@@ -368,5 +422,22 @@ fun FavoriteSpecialistCard(
 @Preview(showBackground = true)
 @Composable
 fun FavoritesScreenPreview() {
-    FavoritesScreen()
+    FavoritesScreen(
+        uiState = BookingsAndFavoritesUiState(
+            isLoading = false,
+            favoriteServices = listOf(
+                ServiceEntity(
+                    id = "1",
+                    name = "Signature Massage",
+                    category = "Massage",
+                    price = 90.0,
+                    duration = "60 min",
+                    description = "Experience ultimate relaxation with our signature treatment."
+                )
+            ),
+            favoriteSpecialists = listOf(
+                Specialist(id = 1, name = "Evelyn Vance", specialty = "Senior Massage Therapist", rating = 4.9)
+            )
+        )
+    )
 }
