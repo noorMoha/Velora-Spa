@@ -20,7 +20,7 @@ import com.veloraspa.app.data.repository.ServiceRepository
 import com.veloraspa.app.data.repository.SpecialistRepository
 import com.veloraspa.app.ui.screens.AdminDashboardScreen
 import com.veloraspa.app.ui.screens.AdminStaffLoginScreen
-import com.veloraspa.app.ui.screens.AllAppointmentsScreen
+import com.veloraspa.app.ui.screens.AllAppointmentsRoute
 import com.veloraspa.app.ui.screens.AppointmentConfirmedScreen
 import com.veloraspa.app.ui.screens.BookAppointmentScreen
 import com.veloraspa.app.ui.screens.BrowseServicesScreen
@@ -37,6 +37,7 @@ import com.veloraspa.app.ui.screens.SignUpScreen
 import com.veloraspa.app.ui.screens.SplashScreen
 import com.veloraspa.app.ui.screens.StaffAndReviewsRoute
 import com.veloraspa.app.ui.screens.StaffProfileScreen
+import com.veloraspa.app.ui.viewmodel.AllAppointmentsViewModel
 import com.veloraspa.app.ui.viewmodel.AuthViewModel
 import com.veloraspa.app.ui.viewmodel.BookingsAndFavoritesViewModel
 import com.veloraspa.app.ui.viewmodel.EditAddServiceViewModel
@@ -335,7 +336,16 @@ fun AppNavigation(
         }
 
         composable(Screen.AllAppointments.route) {
-            AllAppointmentsScreen(
+            val appointmentsViewModel: AllAppointmentsViewModel = viewModel(
+                factory = AllAppointmentsViewModel.Factory(
+                    bookingRepository = bookingRepository,
+                    favoriteRepository = favoriteRepository,
+                    serviceRepository = serviceRepository,
+                    specialistRepository = specialistRepository
+                )
+            )
+            AllAppointmentsRoute(
+                viewModel = appointmentsViewModel,
                 onBackClick = {
                     navController.popBackStack()
                 }

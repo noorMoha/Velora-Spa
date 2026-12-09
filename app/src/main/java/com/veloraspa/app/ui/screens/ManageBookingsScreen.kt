@@ -357,7 +357,7 @@ fun BookingItemCard(
 }
 
 @Composable
-private fun BookingInfoRow(
+fun BookingInfoRow(
     icon: androidx.compose.ui.graphics.vector.ImageVector,
     @StringRes contentDescriptionRes: Int,
     text: String
@@ -379,7 +379,7 @@ private fun BookingInfoRow(
 }
 
 @Composable
-private fun bookingStatusLabel(status: String): String = when (status) {
+fun bookingStatusLabel(status: String): String = when (status) {
     BookingStatus.CONFIRMED -> stringResource(R.string.bookings_status_confirmed)
     BookingStatus.COMPLETED -> stringResource(R.string.bookings_status_completed)
     BookingStatus.CANCELLED -> stringResource(R.string.bookings_status_cancelled)

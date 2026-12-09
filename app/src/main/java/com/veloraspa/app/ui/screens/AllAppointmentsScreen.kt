@@ -2,57 +2,125 @@ package com.veloraspa.app.ui.screens
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.CalendarToday
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Schedule
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.veloraspa.app.data.MockDataSource
-import com.veloraspa.app.model.Booking
-import com.veloraspa.app.ui.theme.*
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.veloraspa.app.R
+import com.veloraspa.app.data.local.BookingStatus
+import com.veloraspa.app.ui.theme.AccentGreen
+import com.veloraspa.app.ui.theme.AccentRed
+import com.veloraspa.app.ui.theme.CardBackground
+import com.veloraspa.app.ui.theme.DarkBrown
+import com.veloraspa.app.ui.theme.PinkBackground
+import com.veloraspa.app.ui.theme.SoftBrown
+import com.veloraspa.app.ui.viewmodel.AllAppointmentsUiState
+import com.veloraspa.app.ui.viewmodel.AllAppointmentsViewModel
+import com.veloraspa.app.ui.viewmodel.AppointmentFilter
+import com.veloraspa.app.ui.viewmodel.BookingItemUi
+
+@Composable
+fun AllAppointmentsRoute(
+    viewModel: AllAppointmentsViewModel,
+    onBackClick: () -> Unit = {}
+) {
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+
+    AllAppointmentsScreen(
+        uiState = uiState,
+        onBackClick = onBackClick,
+        onFilterSelected = viewModel::onFilterSelected,
+        onConfirmClick = { viewModel.onConfirm(it.id) },
+        onCompleteClick = { viewModel.onComplete(it.id) },
+        onCancelClick = { viewModel.onCancel(it.id) },
+        onMessageShown = viewModel::onMessageShown
+    )
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AllAppointmentsScreen(
-    onBackClick: () -> Unit = {}
+    uiState: AllAppointmentsUiState,
+    onBackClick: () -> Unit = {},
+    onFilterSelected: (AppointmentFilter) -> Unit = {},
+    onConfirmClick: (BookingItemUi) -> Unit = {},
+    onCompleteClick: (BookingItemUi) -> Unit = {},
+    onCancelClick: (BookingItemUi) -> Unit = {},
+    onMessageShown: () -> Unit = {}
 ) {
-    val filters = listOf("All", "Pending", "Confirmed", "Completed", "Cancelled")
-    var selectedFilter by remember { mutableStateOf("All") }
+    val context = LocalContext.current
+    val snackbarHostState = remember { SnackbarHostState() }
 
-    val appointments = remember {
-        mutableStateListOf<Booking>().apply { addAll(MockDataSource.bookingsList) }
-    }
-
-    val filteredAppointments = if (selectedFilter == "All") {
-        appointments
-    } else {
-        appointments.filter { it.status == selectedFilter }
+    LaunchedEffect(uiState.messageRes) {
+        val messageRes = uiState.messageRes
+        if (messageRes != null) {
+            snackbarHostState.showSnackbar(context.getString(messageRes))
+            onMessageShown()
+        }
     }
 
     Scaffold(
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             TopAppBar(
                 title = {
                     Column {
                         Text(
-                            text = "All Appointments",
+                            text = stringResource(R.string.all_appointments_title),
                             fontWeight = FontWeight.Bold,
                             color = DarkBrown,
                             fontSize = 20.sp
                         )
                         Text(
-                            text = "Admin Management",
+                            text = stringResource(R.string.all_appointments_subtitle),
                             color = SoftBrown,
                             fontSize = 12.sp
                         )
@@ -62,7 +130,7 @@ fun AllAppointmentsScreen(
                     IconButton(onClick = onBackClick) {
                         Icon(
                             imageVector = Icons.Default.ArrowBack,
-                            contentDescription = "Back",
+                            contentDescription = stringResource(R.string.cd_back),
                             tint = DarkBrown
                         )
                     }
@@ -77,7 +145,6 @@ fun AllAppointmentsScreen(
                 .fillMaxSize()
                 .padding(innerPadding)
         ) {
-            // شريط الفلاتر الأفقية
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -85,14 +152,14 @@ fun AllAppointmentsScreen(
                     .padding(horizontal = 16.dp, vertical = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                filters.forEach { filter ->
-                    val isSelected = selectedFilter == filter
+                AppointmentFilter.entries.forEach { filter ->
+                    val isSelected = uiState.selectedFilter == filter
                     FilterChip(
                         selected = isSelected,
-                        onClick = { selectedFilter = filter },
+                        onClick = { onFilterSelected(filter) },
                         label = {
                             Text(
-                                text = filter,
+                                text = stringResource(filter.labelRes),
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 12.sp,
                                 color = if (isSelected) Color.White else DarkBrown
@@ -112,33 +179,31 @@ fun AllAppointmentsScreen(
                 }
             }
 
-            if (filteredAppointments.isEmpty()) {
-                Box(
-                    modifier = Modifier.fillMaxSize(),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = "No appointments found for \"$selectedFilter\".",
-                        color = SoftBrown,
-                        fontSize = 15.sp
-                    )
+            when {
+                uiState.isLoading -> {
+                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        CircularProgressIndicator(color = DarkBrown)
+                    }
                 }
-            } else {
-                LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(16.dp)
-                ) {
-                    items(filteredAppointments) { appointment ->
-                        AdminAppointmentCard(
-                            appointment = appointment,
-                            onStatusChange = { newStatus ->
-                                val index = appointments.indexOf(appointment)
-                                if (index != -1) {
-                                    appointments[index] = appointment.copy(status = newStatus)
-                                }
-                            }
-                        )
+
+                uiState.visibleAppointments.isEmpty() -> {
+                    SpaEmptyState(messageRes = R.string.appointments_empty)
+                }
+
+                else -> {
+                    LazyColumn(
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(16.dp)
+                    ) {
+                        items(uiState.visibleAppointments, key = { it.id }) { appointment ->
+                            AdminAppointmentCard(
+                                appointment = appointment,
+                                onConfirmClick = { onConfirmClick(appointment) },
+                                onCompleteClick = { onCompleteClick(appointment) },
+                                onCancelClick = { onCancelClick(appointment) }
+                            )
+                        }
                     }
                 }
             }
@@ -148,15 +213,18 @@ fun AllAppointmentsScreen(
 
 @Composable
 fun AdminAppointmentCard(
-    appointment: Booking,
-    onStatusChange: (String) -> Unit
+    appointment: BookingItemUi,
+    onConfirmClick: () -> Unit,
+    onCompleteClick: () -> Unit,
+    onCancelClick: () -> Unit
 ) {
     val badgeBgColor = when (appointment.status) {
-        "Confirmed" -> AccentGreen
-        "Cancelled" -> AccentRed
-        "Completed" -> DarkBrown.copy(alpha = 0.15f)
+        BookingStatus.CONFIRMED -> AccentGreen
+        BookingStatus.CANCELLED -> AccentRed
+        BookingStatus.COMPLETED -> DarkBrown.copy(alpha = 0.15f)
         else -> Color.White.copy(alpha = 0.85f)
     }
+    val serviceName = appointment.serviceName ?: stringResource(R.string.bookings_unknown_service)
 
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -175,7 +243,7 @@ fun AdminAppointmentCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "#${appointment.bookingId} • ${appointment.serviceName}",
+                    text = stringResource(R.string.appointments_title_format, appointment.id, serviceName),
                     fontWeight = FontWeight.Bold,
                     fontSize = 16.sp,
                     color = DarkBrown,
@@ -187,7 +255,7 @@ fun AdminAppointmentCard(
                     color = badgeBgColor
                 ) {
                     Text(
-                        text = appointment.status,
+                        text = bookingStatusLabel(appointment.status),
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
@@ -198,20 +266,14 @@ fun AdminAppointmentCard(
 
             Spacer(modifier = Modifier.height(10.dp))
 
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(
-                    imageVector = Icons.Default.Person,
-                    contentDescription = "Specialist",
-                    tint = SoftBrown,
-                    modifier = Modifier.size(16.dp)
+            BookingInfoRow(
+                icon = Icons.Default.Person,
+                contentDescriptionRes = R.string.bookings_cd_specialist,
+                text = stringResource(
+                    R.string.appointments_specialist_format,
+                    appointment.specialistName ?: stringResource(R.string.bookings_unknown_specialist)
                 )
-                Spacer(modifier = Modifier.width(6.dp))
-                Text(
-                    text = "Specialist: ${appointment.specialistName}",
-                    fontSize = 13.sp,
-                    color = DarkBrown
-                )
-            }
+            )
 
             Spacer(modifier = Modifier.height(6.dp))
 
@@ -219,38 +281,20 @@ fun AdminAppointmentCard(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        imageVector = Icons.Default.CalendarToday,
-                        contentDescription = "Date",
-                        tint = SoftBrown,
-                        modifier = Modifier.size(15.dp)
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(
-                        text = appointment.date,
-                        fontSize = 13.sp,
-                        color = DarkBrown
-                    )
-                }
-
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        imageVector = Icons.Default.Schedule,
-                        contentDescription = "Time",
-                        tint = SoftBrown,
-                        modifier = Modifier.size(15.dp)
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(
-                        text = appointment.time,
-                        fontSize = 13.sp,
-                        color = DarkBrown
-                    )
-                }
+                BookingInfoRow(
+                    icon = Icons.Default.CalendarToday,
+                    contentDescriptionRes = R.string.bookings_cd_date,
+                    text = appointment.date
+                )
+                BookingInfoRow(
+                    icon = Icons.Default.Schedule,
+                    contentDescriptionRes = R.string.bookings_cd_time,
+                    text = appointment.time
+                )
             }
 
-            if (appointment.status == "Pending" || appointment.status == "Confirmed") {
+            val isPending = appointment.status == BookingStatus.PENDING
+            if (isPending || appointment.status == BookingStatus.CONFIRMED) {
                 Spacer(modifier = Modifier.height(14.dp))
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -258,14 +302,14 @@ fun AdminAppointmentCard(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     OutlinedButton(
-                        onClick = { onStatusChange("Cancelled") },
+                        onClick = onCancelClick,
                         modifier = Modifier.height(34.dp),
                         shape = RoundedCornerShape(50),
                         border = BorderStroke(1.dp, DarkBrown.copy(alpha = 0.5f)),
                         contentPadding = PaddingValues(horizontal = 14.dp)
                     ) {
                         Text(
-                            text = "Cancel",
+                            text = stringResource(R.string.cancel_button),
                             color = DarkBrown,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Bold
@@ -274,36 +318,21 @@ fun AdminAppointmentCard(
 
                     Spacer(modifier = Modifier.width(10.dp))
 
-                    if (appointment.status == "Pending") {
-                        Button(
-                            onClick = { onStatusChange("Confirmed") },
-                            modifier = Modifier.height(34.dp),
-                            shape = RoundedCornerShape(50),
-                            colors = ButtonDefaults.buttonColors(containerColor = DarkBrown),
-                            contentPadding = PaddingValues(horizontal = 14.dp)
-                        ) {
-                            Text(
-                                text = "Confirm",
-                                color = Color.White,
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
-                    } else {
-                        Button(
-                            onClick = { onStatusChange("Completed") },
-                            modifier = Modifier.height(34.dp),
-                            shape = RoundedCornerShape(50),
-                            colors = ButtonDefaults.buttonColors(containerColor = DarkBrown),
-                            contentPadding = PaddingValues(horizontal = 14.dp)
-                        ) {
-                            Text(
-                                text = "Complete",
-                                color = Color.White,
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
+                    Button(
+                        onClick = if (isPending) onConfirmClick else onCompleteClick,
+                        modifier = Modifier.height(34.dp),
+                        shape = RoundedCornerShape(50),
+                        colors = ButtonDefaults.buttonColors(containerColor = DarkBrown),
+                        contentPadding = PaddingValues(horizontal = 14.dp)
+                    ) {
+                        Text(
+                            text = stringResource(
+                                if (isPending) R.string.appointments_confirm else R.string.appointments_complete
+                            ),
+                            color = Color.White,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold
+                        )
                     }
                 }
             }
@@ -314,5 +343,13 @@ fun AdminAppointmentCard(
 @Preview(showBackground = true)
 @Composable
 fun AllAppointmentsScreenPreview() {
-    AllAppointmentsScreen()
+    AllAppointmentsScreen(
+        uiState = AllAppointmentsUiState(
+            isLoading = false,
+            appointments = listOf(
+                BookingItemUi(1, "Signature Massage", "Evelyn Vance", "2026-12-15", "10:00 AM", BookingStatus.CONFIRMED),
+                BookingItemUi(2, "Rose Facial", "Sophia Chen", "2026-12-18", "02:00 PM", BookingStatus.PENDING)
+            )
+        )
+    )
 }
