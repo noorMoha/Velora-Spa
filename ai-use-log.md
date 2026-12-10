@@ -13,7 +13,7 @@
 
 ---
 
-## 2. Milestone 3A — Database Design (Week 11)
+## 2. Milestone 3A — Database Design (Week 12)
 
 | Tool | Where used | What it was used for | What we changed or checked ourselves |
 | :--- | :--- | :--- | :--- |
@@ -22,7 +22,7 @@
 
 ---
 
-## 3.1. Milestone 3B — UI Screens Implementation (Week 12, Tool: Gemini)
+## 3.1. Milestone 3B — UI Screens Implementation (Week 13, Tool: Gemini)
 
 | Team Member | File / Screen | Prompt Given (Summary) | What the AI Produced | What We Changed or Checked Ourselves |
 | :--- | :--- | :--- | :--- | :--- |
@@ -58,8 +58,20 @@ spacing and theme consistency, and verified every screen through Android
 Studio @Preview and clean project builds.
 
 ---
+## 4. Room Data Layer Implementation — Week 14
 
-## 4. Final Delivery — Week 15 (Integration, Notifications & BroadcastReceiver)
+| Team Member | AI Tool | Purpose (Auxiliary Assistance Only) | Affected Files | Validation Method |
+| :--- | :--- | :--- | :--- | :--- |
+| **Nour Mohammed Alhammadi** | Gemini | Assisted with Room/KSP Gradle setup and generating initial specialist seed data. | `build.gradle.kts`, `AppDatabase.kt`, `SpecialistRepository.kt` | Verified clean Gradle sync and checked pre-populated data on the emulator. |
+| **Aseel Alsinan** | - | - | - | - |
+| **Jood AbdulWhab** | - | - | - | - |
+| **Alhawraa Fahmi** | - | - | - | - |
+| **Batool Muhanna** | - | - | - | - |
+| **Hawra Yasser Mughais** | - | - | - | - |
+| **Layan** | - | - | - | - |  
+
+---
+## 5. Final Delivery — Week 15 
 
 | Team Member | AI Tool | Purpose (Auxiliary Assistance Only) | Affected Files | Validation Method |
 | :--- | :--- | :--- | :--- | :--- |
