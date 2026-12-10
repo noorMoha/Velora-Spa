@@ -22,7 +22,7 @@
 
 ---
 
-## 3. Milestone 3B — UI Screens Implementation (Week 12, Tool: Gemini)
+## 3.1. Milestone 3B — UI Screens Implementation (Week 12, Tool: Gemini)
 
 | Team Member | File / Screen | Prompt Given (Summary) | What the AI Produced | What We Changed or Checked Ourselves |
 | :--- | :--- | :--- | :--- | :--- |
@@ -46,6 +46,16 @@
 | **Batool Muhanna** | `ManageBookingsScreen.kt` | Create the Manage Bookings screen in Jetpack Compose matching our Velora Spa theme colors, Booking data model, and `MockDataSource`, with Upcoming/History tabs and Cancel/Reschedule actions. | Complete `ManageBookingsScreen` composable with tab switcher, `LazyColumn` booking cards, status badges, and Cancel/Reschedule buttons. | Added `@Preview` annotation, verified layout and tab filtering in Android Studio Split Preview, and tested status state updates to Cancelled. |
 | **Batool Muhanna** | `FavoritesScreen.kt` | Create the My Favorites screen in Jetpack Compose for Velora Spa using `MockDataSource` services and specialists, matching our palette (`PinkBackground`, `CardBackground`, `DarkBrown`). | Full `FavoritesScreen` composable with Services/Specialists tabs, `FavoriteServiceCard`, `FavoriteSpecialistCard`, remove-favorite heart buttons, and Book/Select buttons. | Added `@Preview`, verified both tabs and item removal behavior in Split Preview, and confirmed theme color and typography consistency. |
 | **Hawra Mughais** | `AllAppointmentsScreen.kt` | Create the Admin All Appointments screen in Jetpack Compose for Velora Spa connected to `MockDataSource.bookingsList`, with status filter chips and Confirm/Complete/Cancel controls. | Complete `AllAppointmentsScreen` composable with horizontal `FilterChip` bar, `AdminAppointmentCard` items, status badges, and dynamic action buttons. | Added `@Preview`, verified status filtering and state transitions (Pending to Confirmed/Completed/Cancelled) in Preview, and ensured build success. |
+## 3.2. Summary:
+Across Milestone 3, our team used AI tools primarily to accelerate the 
+initial Jetpack Compose UI boilerplate for our 19 screens—based on our 
+Milestone 2 wireframes and VeloraspaTheme—and to structure the sealed 
+class Screen route definitions. All integration and verification work was 
+completed by the team: we implemented and wired the NavHost callbacks 
+in AppNavigation.kt, connected MockDataSource and drawable assets, 
+resolved merge conflicts and parameter mismatches, refined layout 
+spacing and theme consistency, and verified every screen through Android 
+Studio @Preview and clean project builds.
 
 ---
 
