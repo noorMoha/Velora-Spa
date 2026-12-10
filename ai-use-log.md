@@ -67,7 +67,7 @@ Studio @Preview and clean project builds.
 | **Jood AbdulWhab** | - | - | - | - |
 | **Alhawraa Fahmi** | - | - | - | - |
 | **Batool Muhanna** | - | - | - | - |
-| **Hawra Yasser Mughais** | - | - | - | - |
+| Hawra Yasser Mughais | Gemini | Assisted with wiring `EditAddServiceViewModel` and `ServiceDetailsScreen` to `ServiceRepository` and Room persistence using MVVM/UDF (`StateFlow`). | `EditAddServiceViewModel.kt`, `ServiceDetailsScreen.kt` | Verified clean project build and Room CRUD persistence (add, update, favorite) on the Pixel 10 emulator (API 37.1). |
 | **Layan** | - | - | - | - |  
 
 ---
@@ -81,5 +81,5 @@ Studio @Preview and clean project builds.
 | **Jood AbdulWhab** | - | - | - | - |
 | **Alhawraa Fahmi** | - | - | - | - |
 | **Batool Muhanna** | - | - | - | - |
-| **Hawra Mughais** | - | - | - | - |
+| Hawra Yasser Mughais | Gemini | Assisted with structuring `ServiceDetailsScreen` (`ServiceDetailsRoute`) and `EditAddServiceScreen` (`EditAddServiceRoute`), configuring navigation routes in `AppNavigation.kt`, and extracting UI strings to `strings.xml`. | `ServiceDetailsScreen.kt`, `EditAddServiceScreen.kt`, `AppNavigation.kt`, `strings.xml` | Checked Compose `@Preview` states, verified clean build, and tested navigation and service management flows on the Pixel 10 emulator (API 37.1) via PRs `#65` and `#67`. |
 | **Layan Alasmri** | - | - | - | - |
