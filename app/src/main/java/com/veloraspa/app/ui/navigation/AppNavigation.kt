@@ -1,5 +1,6 @@
 package com.veloraspa.app.ui.navigation
-
+import com.veloraspa.app.ui.screens.AdminDashboardRoute
+import com.veloraspa.app.ui.screens.HomeRoute
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -36,6 +37,9 @@ import com.veloraspa.app.ui.screens.ServiceDetailsRoute
 import com.veloraspa.app.ui.screens.SignUpScreen
 import com.veloraspa.app.ui.screens.SplashScreen
 import com.veloraspa.app.ui.screens.StaffAndReviewsRoute
+import com.veloraspa.app.ui.screens.StaffAndReviewsScreen
+import com.veloraspa.app.ui.screens.BookAppointmentRoute
+import com.veloraspa.app.ui.screens.ProfileScreen
 import com.veloraspa.app.ui.screens.StaffProfileScreen
 import com.veloraspa.app.ui.viewmodel.AllAppointmentsViewModel
 import com.veloraspa.app.ui.viewmodel.AuthViewModel
@@ -356,7 +360,8 @@ fun AppNavigation(
         }
 
         composable(Screen.Home.route) {
-            HomeScreen(
+            HomeRoute(
+                serviceRepository = serviceRepository,
                 onNavigateToServices = { _ ->
                     navController.navigate(Screen.BrowseServices.route)
                 },
@@ -379,22 +384,13 @@ fun AppNavigation(
         }
 
         composable(Screen.AdminDashboard.route) {
-            AdminDashboardScreen(
-                onNavigateToManageServices = {
-                    navController.navigate(Screen.ManageServices.route)
-                },
-                onNavigateToAllAppointments = {
-                    navController.navigate(Screen.AllAppointments.route)
-                },
-                onNavigateToSpecialists = {
-                    navController.navigate(Screen.StaffAndReviews.route)
-                },
-                onNavigateToConsumer = {
-                    navController.navigate(Screen.Home.route)
-                },
-                onNavigateToStaffProfile = {
-                    navController.navigate(Screen.StaffProfile.route)
-                }
+            AdminDashboardRoute(
+                onNavigateToManageServices = { navController.navigate(Screen.ManageServices.route) },
+                onNavigateToAllAppointments = { navController.navigate(Screen.AllAppointments.route) },
+                onNavigateToSpecialists = { navController.navigate(Screen.StaffAndReviews.route) },
+                onNavigateToConsumer = { navController.navigate(Screen.Home.route) },
+                onNavigateToStaffProfile = { navController.navigate(Screen.StaffProfile.route) },
+
             )
         }
 
@@ -453,7 +449,7 @@ fun AppNavigation(
         }
 
         composable(Screen.BookAppointment.route) {
-            BookAppointmentScreen(
+            BookAppointmentRoute(
                 onBackClick = {
                     navController.popBackStack()
                 },
