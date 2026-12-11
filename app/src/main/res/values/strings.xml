@@ -57,4 +57,131 @@
     <string name="working_days_hours">Working Days &amp; Hours:</string>
     <string name="cd_back">Back</string>
     <string name="select_button">Select</string>
+
+    <!-- Content Descriptions -->
+    <string name="cd_menu">Menu</string>
+    <string name="cd_notifications">Notifications</string>
+    <string name="cd_featured_packages">Featured Packages</string>
+
+    <!-- Bottom Navigation -->
+    <string name="nav_home">Home</string>
+    <string name="nav_bookings">Bookings</string>
+    <string name="nav_favorites">Favorites</string>
+    <string name="nav_profile">Profile</string>
+
+    <!-- Admin Dashboard -->
+    <string name="admin_welcome_title">Welcome back, Manager!</string>
+    <string name="admin_welcome_subtitle">Here is your spa overview for today</string>
+    <string name="metric_appointments_today">Appointments\nToday</string>
+    <string name="metric_pending_bookings">Pending\nBookings</string>
+    <string name="metric_active_specialists">Active\nSpecialists</string>
+    <string name="admin_shortcuts_title">Admin Shortcuts</string>
+    <string name="shortcut_manage_services">Manage\nServices</string>
+    <string name="shortcut_all_bookings">All Bookings</string>
+    <string name="shortcut_specialists">Specialists</string>
+    <string name="shortcut_consumer">Consumer</string>
+    <string name="popular_services_title">Popular Services</string>
+    <string name="popular_services_empty">No booking statistics available yet</string>
+    <string name="popular_service_bookings_count">%1$d bookings</string>
+
+    <!-- Home Screen -->
+    <string name="home_greeting_title">Hello, Beautiful!</string>
+    <string name="home_greeting_subtitle">Welcome to spa bookings!</string>
+    <string name="home_featured_title">Featured Packages</string>
+    <string name="home_featured_subtitle">Relaxing packages and\nholistic treatments</string>
+    <string name="home_quick_category">Quick Category</string>
+    <string name="home_popular_treatments">Popular Treatments</string>
+    <string name="home_see_all">See all</string>
+    <string name="category_massage">Massage</string>
+    <string name="category_facials">Facials</string>
+    <string name="category_hair">Hair</string>
+    <string name="category_body">Body</string>
+    <string name="home_no_treatments_available">No treatments available at the moment</string>
+
+    <!-- My Bookings -->
+    <string name="my_bookings_title">My Bookings</string>
+    <string name="bookings_tab_upcoming">Upcoming</string>
+    <string name="bookings_tab_history">History</string>
+    <string name="bookings_empty">No bookings found in this section.</string>
+    <string name="bookings_id_format">Booking ID: #%1$d</string>
+    <string name="bookings_unknown_service">Unknown service</string>
+    <string name="bookings_unknown_specialist">Unknown specialist</string>
+    <string name="bookings_cd_specialist">Specialist</string>
+    <string name="bookings_cd_date">Date</string>
+    <string name="bookings_cd_time">Time</string>
+    <string name="bookings_reschedule">Reschedule</string>
+    <string name="bookings_status_confirmed">Confirmed</string>
+    <string name="bookings_status_completed">Completed</string>
+    <string name="bookings_status_cancelled">Cancelled</string>
+    <string name="bookings_status_pending">Pending</string>
+    <string name="bookings_cancelled_message">Booking cancelled</string>
+
+    <!-- My Favorites -->
+    <string name="my_favorites_title">My Favorites</string>
+    <string name="favorites_tab_services">Services</string>
+    <string name="favorites_tab_specialists">Specialists</string>
+    <string name="favorites_empty_services">No favorite services saved yet.</string>
+    <string name="favorites_empty_specialists">No favorite specialists saved yet.</string>
+    <string name="favorites_cd_remove">Remove from favorites</string>
+    <string name="favorites_cd_duration">Duration</string>
+    <string name="favorites_price_format">$%1$d</string>
+    <string name="favorites_removed_message">Removed from favorites</string>
+
+    <!-- All Appointments (Admin) -->
+    <string name="all_appointments_title">All Appointments</string>
+    <string name="all_appointments_subtitle">Admin Management</string>
+    <string name="appointments_filter_all">All</string>
+    <string name="appointments_empty">No appointments found for this filter.</string>
+    <string name="appointments_title_format">#%1$d • %2$s</string>
+    <string name="appointments_specialist_format">Specialist: %1$s</string>
+    <string name="appointments_confirm">Confirm</string>
+    <string name="appointments_complete">Complete</string>
+    <string name="appointments_confirmed_message">Appointment confirmed</string>
+    <string name="appointments_completed_message">Appointment marked as completed</string>
+
+    <!-- Browse Services -->
+    <string name="browse_services_title">Browse Services</string>
+    <string name="browse_services_categories">Categories</string>
+    <string name="browse_services_category_all">All</string>
+    <string name="browse_services_no_matches">No matching services found.</string>
+    <string name="browse_services_cd_search">Search services</string>
+    <string name="browse_services_cd_service_icon">%1$s icon</string>
+    <string name="browse_services_cd_bookmark_add">Bookmark %1$s</string>
+    <string name="browse_services_cd_bookmark_remove">Remove %1$s from bookmarks</string>
+    <string name="browse_services_card_meta_format">%1$s (%2$s • $%3$d)</string>
+
+    <!-- Manage Services -->
+    <string name="manage_services_title">Manage Services</string>
+    <string name="manage_services_add_new">Add New Service</string>
+    <string name="manage_services_column_service">Service</string>
+    <string name="manage_services_column_actions">Edit/Delete</string>
+    <string name="manage_services_empty">No services available.</string>
+    <string name="manage_services_cd_delete">Delete %1$s</string>
+    <string name="manage_services_cd_edit">Edit %1$s</string>
+
+    <!-- Book Appointment -->
+    <string name="book_appointment_title">Book an Appointment</string>
+    <string name="book_appointment_time_label">Time</string>
+    <string name="book_appointment_confirm_button">Confirm Booking</string>
+    <string name="book_appointment_success_toast">Booked %1$s at %2$s</string>
+    <string name="book_appointment_error_save">Could not save booking. Please try again.</string>
+    <string name="book_appointment_year">2026</string>
+    <string name="book_appointment_month">DECEMBER</string>
+    <string name="book_appointment_date_format">Dec %1$d, 2026</string>
+    <string name="book_appointment_cd_specialist_avatar">Specialist profile picture</string>
+    <string name="book_appointment_cd_rating">Specialist rating</string>
+    <string name="book_appointment_cd_back">Back</string>
+    <string name="slot_10_00_am">10:00 AM</string>
+    <string name="slot_12_30_pm">12:30 PM</string>
+    <string name="slot_12_00_am">12:00 AM</string>
+    <string name="slot_12_20_pm">12:20 PM</string>
+    <string name="slot_2_00_pm">2:00 PM</string>
+    <string name="slot_5_00_pm">5:00 PM</string>
+    <string name="day_sun">SUN</string>
+    <string name="day_mon">MON</string>
+    <string name="day_tue">TUE</string>
+    <string name="day_wed">WED</string>
+    <string name="day_thu">THU</string>
+    <string name="day_fri">FRI</string>
+    <string name="day_sat">SAT</string>
 </resources>

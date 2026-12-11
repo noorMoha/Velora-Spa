@@ -5,23 +5,49 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material.icons.filled.ChevronLeft
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
@@ -29,36 +55,99 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.veloraspa.app.ui.theme.*
 import com.veloraspa.app.util.SpaNotificationHelper
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.veloraspa.app.R
+import com.veloraspa.app.ui.theme.CardBackground
+import com.veloraspa.app.ui.theme.DarkBrown
+import com.veloraspa.app.ui.theme.PinkBackground
+import com.veloraspa.app.ui.theme.SoftBrown
+import com.veloraspa.app.ui.theme.StarYellow
+import com.veloraspa.app.ui.theme.VeloraspaTheme
+import com.veloraspa.app.ui.viewmodel.BookAppointmentUiState
+import com.veloraspa.app.ui.viewmodel.BookAppointmentViewModel
 
 private val CalendarAccentSurface = Color(0xFFF3B8BE)
 private val UnselectedSlotSurface = Color(0xFFF3D4D8)
 private val SpecialistCardSurface = Color(0xFFC5A379)
 
+@Composable
+fun BookAppointmentRoute(
+    onBackClick: () -> Unit,
+    onBookingConfirmed: (date: String, time: String, specialist: String) -> Unit,
+    viewModel: BookAppointmentViewModel = viewModel()
+) {
+    val uiState by viewModel.uiState.collectAsState()
+    val context = LocalContext.current
+
+    LaunchedEffect(uiState.bookingConfirmed) {
+        if (uiState.bookingConfirmed) {
+            val message = context.resources.getString(
+                R.string.book_appointment_success_toast,
+                uiState.confirmedDate,
+                uiState.confirmedTime
+            )
+            Toast.makeText(
+                context,
+                message,
+                Toast.LENGTH_SHORT
+            ).show()
+            val date = uiState.confirmedDate
+            val time = uiState.confirmedTime
+            val specialist = uiState.specialistName
+            viewModel.consumeBookingConfirmedEvent()
+            onBookingConfirmed(date, time, specialist)
+        }
+    }
+
+    LaunchedEffect(uiState.errorMessageResId) {
+        uiState.errorMessageResId?.let { resId ->
+            Toast.makeText(context, context.resources.getString(resId), Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    BookAppointmentScreen(
+        uiState = uiState,
+        onBackClick = onBackClick,
+        onDaySelected = viewModel::onDaySelected,
+        onTimeSelected = viewModel::onTimeSelected,
+        onConfirmBookingClick = { formattedDate ->
+            viewModel.confirmBooking(formattedDate)
+        },
+        onBookingConfirmed = onBookingConfirmed
+    )
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun BookAppointmentScreen(
-    specialistName: String = "Sophia Chen",
-    specialistRole: String = "Senior Esthetician",
-    specialistRating: String = "3.9 (93)",
+    uiState: BookAppointmentUiState = BookAppointmentUiState(),
     onBackClick: () -> Unit = {},
-    onBookingConfirmed: (date: String, time: String, specialist: String) -> Unit = { _, _, _ -> }
+    onDaySelected: (Int) -> Unit = {},
+    onTimeSelected: (String) -> Unit = {},
+    onConfirmBookingClick: (formattedDate: String) -> Unit = {},
+    onBookingConfirmed: (date: String, time: String, specialist: String) -> Unit = { _, _, _ -> },
+    modifier: Modifier = Modifier
 ) {
-    val context = LocalContext.current
     val scrollState = rememberScrollState()
-
-    // ديسمبر 2026 يبدأ يوم الثلاثاء (2 خانات فارغة للأحد والاثنين)
     val leadingBlanks = 2
     val daysInMonth = (1..31).toList()
 
     val timeSlots = listOf(
-        "10:00 AM", "12:30 PM", "12:00 AM",
-        "12:20 PM", "2:00 PM", "5:00 PM"
+        stringResource(R.string.slot_10_00_am),
+        stringResource(R.string.slot_12_30_pm),
+        stringResource(R.string.slot_12_00_am),
+        stringResource(R.string.slot_12_20_pm),
+        stringResource(R.string.slot_2_00_pm),
+        stringResource(R.string.slot_5_00_pm)
     )
 
-    var selectedDay by remember { mutableIntStateOf(8) }
-    var selectedTime by remember { mutableStateOf("10:00 AM") }
+    val formattedSelectedDate = stringResource(
+        R.string.book_appointment_date_format,
+        uiState.selectedDay
+    )
 
     Scaffold(
+        modifier = modifier.fillMaxSize(),
         topBar = {
             TopAppBar(
                 title = {
@@ -81,7 +170,7 @@ fun BookAppointmentScreen(
                         ) {
                             Icon(
                                 imageVector = Icons.Default.ChevronLeft,
-                                contentDescription = "Back",
+                                contentDescription = stringResource(R.string.book_appointment_cd_back),
                                 tint = DarkBrown,
                                 modifier = Modifier.size(22.dp)
                             )
@@ -90,7 +179,8 @@ fun BookAppointmentScreen(
                         Spacer(modifier = Modifier.width(12.dp))
 
                         Text(
-                            text = "Book an Appointment",
+                            text = stringResource(R.string.book_appointment_title),
+                            style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
                             color = DarkBrown,
                             fontSize = 18.sp
@@ -110,25 +200,24 @@ fun BookAppointmentScreen(
                 .padding(horizontal = 16.dp, vertical = 12.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            // 1. تقويم ديسمبر 2026
             AppointmentCalendarCard(
-                yearText = "2026",
-                monthText = "DECEMBER",
+                yearText = stringResource(R.string.book_appointment_year),
+                monthText = stringResource(R.string.book_appointment_month),
                 leadingBlanks = leadingBlanks,
                 days = daysInMonth,
-                selectedDay = selectedDay,
-                onSelectDay = { selectedDay = it }
+                selectedDay = uiState.selectedDay,
+                onSelectDay = onDaySelected
             )
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            // 2. قسم الأوقات المتاحة
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.Start
             ) {
                 Text(
-                    text = "Time",
+                    text = stringResource(R.string.book_appointment_time_label),
+                    style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     color = DarkBrown,
                     fontSize = 19.sp
@@ -147,14 +236,14 @@ fun BookAppointmentScreen(
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         rowSlots.forEach { slot ->
-                            val isSelected = slot == selectedTime
+                            val isSelected = slot == uiState.selectedTime
                             Box(
                                 modifier = Modifier
                                     .weight(1f)
                                     .height(42.dp)
                                     .clip(RoundedCornerShape(50))
                                     .background(if (isSelected) DarkBrown else UnselectedSlotSurface)
-                                    .clickable { selectedTime = slot },
+                                    .clickable { onTimeSelected(slot) },
                                 contentAlignment = Alignment.Center
                             ) {
                                 Text(
@@ -172,43 +261,47 @@ fun BookAppointmentScreen(
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            // 3. بطاقة الأخصائية
             BookingSpecialistCard(
-                name = specialistName,
-                role = specialistRole,
-                rating = specialistRating
+                name = uiState.specialistName,
+                role = uiState.specialistRole,
+                rating = uiState.specialistRating
             )
 
             Spacer(modifier = Modifier.height(18.dp))
 
-            // 4. زر تأكيد الحجز
             Button(
                 onClick = {
-                    val formattedDate = "Dec $selectedDay, 2026"
-                    SpaNotificationHelper.showImportantNotification(
-                        context = context,
-                        title = "Velora Spa • Booking Confirmed",
-                        message = "Appointment with $specialistName on $formattedDate at $selectedTime."
-                    )
-                    onBookingConfirmed(formattedDate, selectedTime, specialistName)
-                    Toast.makeText(
-                        context,
-                        "Booked $formattedDate at $selectedTime",
-                        Toast.LENGTH_SHORT
-                    ).show()
+
+         SpaNotificationHelper.showImportantNotification(
+                            context = context,
+                            title = "Velora Spa • Booking Confirmed",
+                            message = "Appointment with ${uiState.specialistName} on $formattedSelectedDate at ${uiState.selectedTime}."
+                        )
+                        onConfirmBookingClick(formattedSelectedDate)
+                        onBookingConfirmed(formattedSelectedDate, uiState.selectedTime, uiState.specialistName)
+
                 },
+                enabled = !uiState.isSaving,
                 modifier = Modifier
                     .fillMaxWidth(0.76f)
                     .height(48.dp),
                 shape = RoundedCornerShape(50),
                 colors = ButtonDefaults.buttonColors(containerColor = DarkBrown)
             ) {
-                Text(
-                    text = "Confirm Booking",
-                    color = Color.White,
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.Bold
-                )
+                if (uiState.isSaving) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(22.dp),
+                        color = Color.White,
+                        strokeWidth = 2.dp
+                    )
+                } else {
+                    Text(
+                        text = stringResource(R.string.book_appointment_confirm_button),
+                        color = Color.White,
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
             }
 
             Spacer(modifier = Modifier.height(12.dp))
@@ -225,7 +318,15 @@ private fun AppointmentCalendarCard(
     selectedDay: Int,
     onSelectDay: (Int) -> Unit
 ) {
-    val weekDays = listOf("SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT")
+    val weekDays = listOf(
+        stringResource(R.string.day_sun),
+        stringResource(R.string.day_mon),
+        stringResource(R.string.day_tue),
+        stringResource(R.string.day_wed),
+        stringResource(R.string.day_thu),
+        stringResource(R.string.day_fri),
+        stringResource(R.string.day_sat)
+    )
     val totalCells = leadingBlanks + days.size
     val remainder = totalCells % 7
     val trailingBlanks = if (remainder == 0) 0 else 7 - remainder
@@ -297,44 +398,48 @@ private fun AppointmentCalendarCard(
 
             Spacer(modifier = Modifier.height(6.dp))
 
-            LazyVerticalGrid(
-                columns = GridCells.Fixed(7),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(205.dp),
-                userScrollEnabled = false,
-                horizontalArrangement = Arrangement.spacedBy(2.dp),
+            Column(
+                modifier = Modifier.fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(2.dp)
             ) {
-                items(calendarCells) { day ->
-                    if (day == null) {
-                        Box(
-                            modifier = Modifier
-                                .aspectRatio(1f)
-                                .border(0.5.dp, SoftBrown.copy(alpha = 0.35f))
-                        )
-                    } else {
-                        val isSelected = day == selectedDay
-                        Box(
-                            modifier = Modifier
-                                .aspectRatio(1f)
-                                .border(
-                                    width = if (isSelected) 1.5.dp else 0.5.dp,
-                                    color = if (isSelected) DarkBrown else SoftBrown.copy(alpha = 0.35f)
+                calendarCells.chunked(7).forEach { weekRow ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(2.dp)
+                    ) {
+                        weekRow.forEach { day ->
+                            if (day == null) {
+                                Box(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .aspectRatio(1f)
+                                        .border(0.5.dp, SoftBrown.copy(alpha = 0.35f))
                                 )
-                                .background(
-                                    if (isSelected) CalendarAccentSurface.copy(alpha = 0.5f)
-                                    else Color.Transparent
-                                )
-                                .clickable { onSelectDay(day) },
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                text = day.toString(),
-                                fontSize = 13.sp,
-                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                                color = DarkBrown
-                            )
+                            } else {
+                                val isSelected = day == selectedDay
+                                Box(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .aspectRatio(1f)
+                                        .border(
+                                            width = if (isSelected) 1.5.dp else 0.5.dp,
+                                            color = if (isSelected) DarkBrown else SoftBrown.copy(alpha = 0.35f)
+                                        )
+                                        .background(
+                                            if (isSelected) CalendarAccentSurface.copy(alpha = 0.5f)
+                                            else Color.Transparent
+                                        )
+                                        .clickable { onSelectDay(day) },
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        text = day.toString(),
+                                        fontSize = 13.sp,
+                                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                        color = DarkBrown
+                                    )
+                                }
+                            }
                         }
                     }
                 }
@@ -370,7 +475,7 @@ private fun BookingSpecialistCard(
             ) {
                 Icon(
                     imageVector = Icons.Default.Person,
-                    contentDescription = name,
+                    contentDescription = stringResource(R.string.book_appointment_cd_specialist_avatar),
                     tint = DarkBrown,
                     modifier = Modifier.size(36.dp)
                 )
@@ -394,7 +499,7 @@ private fun BookingSpecialistCard(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(
                         imageVector = Icons.Default.Star,
-                        contentDescription = "Rating",
+                        contentDescription = stringResource(R.string.book_appointment_cd_rating),
                         tint = StarYellow,
                         modifier = Modifier.size(16.dp)
                     )
@@ -413,8 +518,14 @@ private fun BookingSpecialistCard(
 
 @Preview(showBackground = true)
 @Composable
-fun BookAppointmentScreenPreview() {
+private fun BookAppointmentScreenPreview() {
     VeloraspaTheme {
-        BookAppointmentScreen()
+        BookAppointmentScreen(
+            uiState = BookAppointmentUiState(),
+            onBackClick = {},
+            onDaySelected = {},
+            onTimeSelected = {},
+            onConfirmBookingClick = {}
+        )
     }
 }

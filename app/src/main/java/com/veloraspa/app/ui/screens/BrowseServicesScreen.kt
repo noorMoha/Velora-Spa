@@ -1,4 +1,5 @@
 package com.veloraspa.app.ui.screens
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -28,30 +29,33 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.veloraspa.app.data.MockDataSource
-import com.veloraspa.app.model.Service
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.veloraspa.app.R
+import com.veloraspa.app.data.local.ServiceEntity
 import com.veloraspa.app.ui.theme.VeloraspaTheme
+import com.veloraspa.app.ui.viewmodel.BrowseServicesUiState
+import com.veloraspa.app.ui.viewmodel.BrowseServicesViewModel
 
 private val SpaRoseBackground = Color(0xFFF6E8EA)
 private val SpaCardCream = Color(0xFFECE3D2)
@@ -61,40 +65,43 @@ private val SpaInkDark = Color(0xFF231F20)
 private val SpaInkMuted = Color(0xFF5A524E)
 
 @Composable
-fun BrowseServicesScreen(
-    modifier: Modifier = Modifier,
-    services: List<Service> = MockDataSource.servicesList,
-    onBackClick: () -> Unit = {},
-    onBookService: (Service) -> Unit = {}
+fun BrowseServicesRoute(
+    viewModel: BrowseServicesViewModel,
+    onBackClick: () -> Unit,
+    onBookService: (ServiceEntity) -> Unit,
+    modifier: Modifier = Modifier
 ) {
-    var searchQuery by remember { mutableStateOf("") }
-    var selectedCategory by remember { mutableStateOf("All") }
-    var bookmarkedIds by remember { mutableStateOf(setOf<String>()) }
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
-    val categories = remember(services) {
-        val dynamicCategories = services.map { it.category }.distinct()
-        listOf("All") + dynamicCategories
-    }
+    BrowseServicesScreen(
+        uiState = uiState,
+        onBackClick = onBackClick,
+        onSearchQueryChange = viewModel::onSearchQueryChange,
+        onClearSearch = viewModel::onClearSearch,
+        onCategorySelected = viewModel::onCategorySelected,
+        onToggleBookmark = viewModel::onToggleBookmark,
+        onBookService = onBookService,
+        modifier = modifier
+    )
+}
 
-    val filteredServices = remember(services, searchQuery, selectedCategory) {
-        services.filter { service ->
-            val matchesCategory = selectedCategory == "All" ||
-                    service.category.equals(selectedCategory, ignoreCase = true)
-            val matchesQuery = searchQuery.isBlank() ||
-                    service.name.contains(searchQuery, ignoreCase = true) ||
-                    service.description.contains(searchQuery, ignoreCase = true) ||
-                    service.category.contains(searchQuery, ignoreCase = true)
-            matchesCategory && matchesQuery
-        }
-    }
-
+@Composable
+fun BrowseServicesScreen(
+    uiState: BrowseServicesUiState,
+    onBackClick: () -> Unit,
+    onSearchQueryChange: (String) -> Unit,
+    onClearSearch: () -> Unit,
+    onCategorySelected: (String) -> Unit,
+    onToggleBookmark: (String) -> Unit,
+    onBookService: (ServiceEntity) -> Unit,
+    modifier: Modifier = Modifier
+) {
     Column(
         modifier = modifier
             .fillMaxSize()
             .background(SpaRoseBackground)
             .padding(horizontal = 16.dp, vertical = 12.dp)
     ) {
-        // Top Header
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
@@ -102,13 +109,14 @@ fun BrowseServicesScreen(
             IconButton(onClick = onBackClick) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                    contentDescription = "Back",
+                    contentDescription = stringResource(R.string.cd_back),
                     tint = SpaInkDark
                 )
             }
             Spacer(modifier = Modifier.width(4.dp))
             Text(
-                text = "Browse Services",
+                text = stringResource(R.string.browse_services_title),
+                style = MaterialTheme.typography.titleLarge,
                 fontSize = 20.sp,
                 fontWeight = FontWeight.SemiBold,
                 color = SpaInkDark
@@ -117,10 +125,9 @@ fun BrowseServicesScreen(
 
         Spacer(modifier = Modifier.height(8.dp))
 
-        // Search Bar
         OutlinedTextField(
-            value = searchQuery,
-            onValueChange = { searchQuery = it },
+            value = uiState.searchQuery,
+            onValueChange = onSearchQueryChange,
             modifier = Modifier
                 .fillMaxWidth()
                 .height(50.dp),
@@ -129,16 +136,16 @@ fun BrowseServicesScreen(
             leadingIcon = {
                 Icon(
                     imageVector = Icons.Default.Search,
-                    contentDescription = "Search",
+                    contentDescription = stringResource(R.string.browse_services_cd_search),
                     tint = SpaInkDark
                 )
             },
             trailingIcon = {
-                if (searchQuery.isNotEmpty()) {
-                    IconButton(onClick = { searchQuery = "" }) {
+                if (uiState.searchQuery.isNotEmpty()) {
+                    IconButton(onClick = onClearSearch) {
                         Icon(
                             imageVector = Icons.Default.Close,
-                            contentDescription = "Clear search",
+                            contentDescription = stringResource(R.string.cd_clear_search),
                             tint = SpaInkDark
                         )
                     }
@@ -157,9 +164,9 @@ fun BrowseServicesScreen(
 
         Spacer(modifier = Modifier.height(12.dp))
 
-        // Categories Section
         Text(
-            text = "Categories",
+            text = stringResource(R.string.browse_services_categories),
+            style = MaterialTheme.typography.titleSmall,
             fontSize = 14.sp,
             fontWeight = FontWeight.Bold,
             color = SpaInkDark
@@ -171,14 +178,15 @@ fun BrowseServicesScreen(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             contentPadding = PaddingValues(end = 8.dp)
         ) {
-            items(categories) { category ->
-                val isSelected = selectedCategory == category
+            items(uiState.categories, key = { it }) { category ->
+                val isSelected = uiState.selectedCategory == category
                 FilterChip(
                     selected = isSelected,
-                    onClick = { selectedCategory = category },
+                    onClick = { onCategorySelected(category) },
                     label = {
                         Text(
                             text = category,
+                            style = MaterialTheme.typography.labelMedium,
                             fontSize = 12.sp,
                             fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
                             maxLines = 1,
@@ -199,42 +207,65 @@ fun BrowseServicesScreen(
 
         Spacer(modifier = Modifier.height(12.dp))
 
-        // Services List
-        if (filteredServices.isEmpty()) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = "No matching services found.",
-                    fontSize = 14.sp,
-                    color = SpaInkMuted
-                )
+        when {
+            uiState.isLoading -> {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f),
+                    contentAlignment = Alignment.Center
+                ) {
+                    CircularProgressIndicator(color = SpaEspressoPrimary)
+                }
             }
-        } else {
-            LazyColumn(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-                contentPadding = PaddingValues(bottom = 16.dp)
-            ) {
-                items(filteredServices, key = { it.id }) { service ->
-                    val isBookmarked = service.id in bookmarkedIds
-                    ServiceBrowseCard(
-                        service = service,
-                        isBookmarked = isBookmarked,
-                        onToggleBookmark = {
-                            bookmarkedIds = if (isBookmarked) {
-                                bookmarkedIds - service.id
-                            } else {
-                                bookmarkedIds + service.id
-                            }
-                        },
-                        onBookClick = { onBookService(service) }
+
+            uiState.errorMessage != null -> {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = uiState.errorMessage,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = SpaInkMuted
                     )
+                }
+            }
+
+            uiState.filteredServices.isEmpty() -> {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = stringResource(R.string.browse_services_no_matches),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = SpaInkMuted
+                    )
+                }
+            }
+
+            else -> {
+                LazyColumn(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    contentPadding = PaddingValues(bottom = 16.dp)
+                ) {
+                    items(uiState.filteredServices, key = { it.id }) { service ->
+                        val isBookmarked = service.id in uiState.bookmarkedServiceIds
+                        ServiceBrowseCard(
+                            service = service,
+                            isBookmarked = isBookmarked,
+                            onToggleBookmark = { onToggleBookmark(service.id) },
+                            onBookClick = { onBookService(service) }
+                        )
+                    }
                 }
             }
         }
@@ -243,7 +274,7 @@ fun BrowseServicesScreen(
 
 @Composable
 private fun ServiceBrowseCard(
-    service: Service,
+    service: ServiceEntity,
     isBookmarked: Boolean,
     onToggleBookmark: () -> Unit,
     onBookClick: () -> Unit
@@ -260,7 +291,6 @@ private fun ServiceBrowseCard(
                 .padding(10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            // Service Visual Placeholder
             Box(
                 modifier = Modifier
                     .size(width = 112.dp, height = 96.dp)
@@ -270,7 +300,10 @@ private fun ServiceBrowseCard(
             ) {
                 Icon(
                     imageVector = Icons.Default.Star,
-                    contentDescription = service.name,
+                    contentDescription = stringResource(
+                        R.string.browse_services_cd_service_icon,
+                        service.name
+                    ),
                     tint = SpaEspressoPrimary,
                     modifier = Modifier.size(34.dp)
                 )
@@ -278,7 +311,6 @@ private fun ServiceBrowseCard(
 
             Spacer(modifier = Modifier.width(12.dp))
 
-            // Service Info + Bookmark + Book Now
             Column(
                 modifier = Modifier.weight(1f)
             ) {
@@ -289,6 +321,7 @@ private fun ServiceBrowseCard(
                 ) {
                     Text(
                         text = service.name,
+                        style = MaterialTheme.typography.titleMedium,
                         fontSize = 15.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = SpaInkDark,
@@ -307,7 +340,14 @@ private fun ServiceBrowseCard(
                             } else {
                                 Icons.Default.FavoriteBorder
                             },
-                            contentDescription = "Bookmark service",
+                            contentDescription = stringResource(
+                                if (isBookmarked) {
+                                    R.string.browse_services_cd_bookmark_remove
+                                } else {
+                                    R.string.browse_services_cd_bookmark_add
+                                },
+                                service.name
+                            ),
                             tint = SpaInkDark,
                             modifier = Modifier.size(20.dp)
                         )
@@ -315,7 +355,13 @@ private fun ServiceBrowseCard(
                 }
 
                 Text(
-                    text = "${service.description} (${service.duration} • $${service.price.toInt()})",
+                    text = stringResource(
+                        R.string.browse_services_card_meta_format,
+                        service.description,
+                        service.duration,
+                        service.price.toInt()
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
                     fontSize = 11.sp,
                     lineHeight = 14.sp,
                     color = SpaInkMuted,
@@ -340,7 +386,8 @@ private fun ServiceBrowseCard(
                         )
                     ) {
                         Text(
-                            text = "Book Now",
+                            text = stringResource(R.string.book_now),
+                            style = MaterialTheme.typography.labelSmall,
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Medium
                         )
@@ -355,6 +402,57 @@ private fun ServiceBrowseCard(
 @Composable
 private fun BrowseServicesScreenPreview() {
     VeloraspaTheme {
-        BrowseServicesScreen()
+        BrowseServicesScreen(
+            uiState = BrowseServicesUiState(
+                isLoading = false,
+                services = listOf(
+                    ServiceEntity(
+                        id = "1",
+                        name = "Signature Massage",
+                        category = "Massage",
+                        price = 120.0,
+                        duration = "60 min",
+                        description = "Full-body relaxation massage",
+                        isActive = true
+                    ),
+                    ServiceEntity(
+                        id = "2",
+                        name = "HydraFacial Glow",
+                        category = "Facial",
+                        price = 95.0,
+                        duration = "45 min",
+                        description = "Deep hydration and cleansing facial",
+                        isActive = true
+                    )
+                ),
+                filteredServices = listOf(
+                    ServiceEntity(
+                        id = "1",
+                        name = "Signature Massage",
+                        category = "Massage",
+                        price = 120.0,
+                        duration = "60 min",
+                        description = "Full-body relaxation massage",
+                        isActive = true
+                    ),
+                    ServiceEntity(
+                        id = "2",
+                        name = "HydraFacial Glow",
+                        category = "Facial",
+                        price = 95.0,
+                        duration = "45 min",
+                        description = "Deep hydration and cleansing facial",
+                        isActive = true
+                    )
+                ),
+                categories = listOf("All", "Massage", "Facial")
+            ),
+            onBackClick = {},
+            onSearchQueryChange = {},
+            onClearSearch = {},
+            onCategorySelected = {},
+            onToggleBookmark = {},
+            onBookService = {}
+        )
     }
 }
