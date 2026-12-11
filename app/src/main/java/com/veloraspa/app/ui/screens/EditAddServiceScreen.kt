@@ -6,6 +6,9 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -14,39 +17,79 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.veloraspa.app.R
-import com.veloraspa.app.model.Service
 import com.veloraspa.app.ui.theme.VeloraspaTheme
-import com.veloraspa.app.ui.theme.DarkBrown
-import com.veloraspa.app.ui.theme.SoftBrown
-import com.veloraspa.app.ui.theme.CardBackground
+import com.veloraspa.app.ui.viewmodel.EditAddServiceUiState
+import com.veloraspa.app.ui.viewmodel.EditAddServiceViewModel
+
+@Composable
+fun EditAddServiceRoute(
+    viewModel: EditAddServiceViewModel,
+    onBackClick: () -> Unit,
+    onSavedSuccess: () -> Unit,
+    onPreviewClick: (String?) -> Unit,
+    onChangeImageClick: () -> Unit = {}
+) {
+    val uiState by viewModel.uiState.collectAsState()
+
+    LaunchedEffect(uiState.isSaved) {
+        if (uiState.isSaved) {
+            viewModel.consumeSavedEvent()
+            onSavedSuccess()
+        }
+    }
+
+    EditAddServiceScreen(
+        uiState = uiState,
+        onBackClick = onBackClick,
+        onSaveClick = viewModel::saveService,
+        onPreviewClick = { onPreviewClick(uiState.serviceId) },
+        onChangeImageClick = onChangeImageClick,
+        onNameChange = viewModel::onNameChange,
+        onPriceChange = viewModel::onPriceChange,
+        onDurationChange = viewModel::onDurationChange,
+        onCategoryChange = viewModel::onCategoryChange,
+        onDescriptionChange = viewModel::onDescriptionChange,
+        onFeaturedChange = viewModel::onFeaturedChange,
+        onActiveChange = viewModel::onActiveChange,
+        onSpecialistChange = viewModel::onSpecialistChange
+    )
+}
 
 @Composable
 fun EditAddServiceScreen(
-    service: Service? = null,
+    uiState: EditAddServiceUiState,
     onBackClick: () -> Unit = {},
     onSaveClick: () -> Unit = {},
     onPreviewClick: () -> Unit = {},
-    onChangeImageClick: () -> Unit = {}
+    onChangeImageClick: () -> Unit = {},
+    onNameChange: (String) -> Unit = {},
+    onPriceChange: (String) -> Unit = {},
+    onDurationChange: (String) -> Unit = {},
+    onCategoryChange: (String) -> Unit = {},
+    onDescriptionChange: (String) -> Unit = {},
+    onFeaturedChange: (Boolean) -> Unit = {},
+    onActiveChange: (Boolean) -> Unit = {},
+    onSpecialistChange: (String) -> Unit = {}
 ) {
-    var serviceName by remember { mutableStateOf(service?.name ?: "Signature Massage") }
-    var price by remember { mutableStateOf(service?.price?.toString() ?: "90") }
-    var duration by remember { mutableStateOf(service?.duration ?: "60") }
-    var category by remember { mutableStateOf(service?.category ?: "Massage Therapy") }
-    var description by remember { mutableStateOf(service?.description ?: "Experience ultimate relaxation with our signature treatment, combining Swedish and deep tissue techniques.") }
-
-    var isFeatured by remember { mutableStateOf(true) }
-    var isActive by remember { mutableStateOf(true) }
-    var selectedSpecialist by remember { mutableStateOf("Any Available Specialist") }
-
     Surface(
         modifier = Modifier.fillMaxSize(),
         color = MaterialTheme.colorScheme.background
     ) {
+        if (uiState.isLoading) {
+            Box(
+                modifier = Modifier.fillMaxSize(),
+                contentAlignment = Alignment.Center
+            ) {
+                CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
+            }
+            return@Surface
+        }
+
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -54,32 +97,33 @@ fun EditAddServiceScreen(
                 .padding(16.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(top = 16.dp, bottom = 12.dp),
+                    .padding(top = 12.dp, bottom = 12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 IconButton(
                     onClick = onBackClick,
-                    modifier = Modifier.size(40.dp)
+                    modifier = Modifier.size(48.dp)
                 ) {
-                    Text(
-                        text = "←",
-                        fontSize = 22.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = DarkBrown
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = stringResource(R.string.back_button_desc),
+                        tint = MaterialTheme.colorScheme.onBackground
                     )
                 }
 
-                Spacer(modifier = Modifier.width(72.dp))
+                Spacer(modifier = Modifier.width(48.dp))
 
                 Text(
-                    text = "Edit Service",
+                    text = stringResource(
+                        if (uiState.isEditMode) R.string.edit_service_title
+                        else R.string.add_service_title
+                    ),
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
-                    color = DarkBrown
+                    color = MaterialTheme.colorScheme.onBackground
                 )
             }
 
@@ -90,12 +134,12 @@ fun EditAddServiceScreen(
                     .fillMaxWidth()
                     .height(200.dp)
                     .clip(RoundedCornerShape(32.dp))
-                    .background(CardBackground),
+                    .background(MaterialTheme.colorScheme.surfaceVariant),
                 contentAlignment = Alignment.Center
             ) {
                 Image(
                     painter = painterResource(id = R.drawable.massage),
-                    contentDescription = "Service Image",
+                    contentDescription = stringResource(R.string.service_image_label),
                     modifier = Modifier.fillMaxSize(),
                     contentScale = ContentScale.Crop
                 )
@@ -105,64 +149,91 @@ fun EditAddServiceScreen(
                     modifier = Modifier
                         .align(Alignment.BottomEnd)
                         .padding(12.dp)
-                        .height(32.dp),
+                        .height(34.dp),
                     shape = RoundedCornerShape(16.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = Color.White),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = Color.White,
+                        contentColor = MaterialTheme.colorScheme.onBackground
+                    ),
                     contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp)
                 ) {
-                    Text(text = "Change Image", fontSize = 11.sp, color = DarkBrown, fontWeight = FontWeight.Bold)
+                    Text(
+                        text = stringResource(R.string.change_image),
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onBackground
+                    )
                 }
             }
 
             Spacer(modifier = Modifier.height(16.dp))
 
-
-            InputTextField(label = "Service Name", value = serviceName, onValueChange = { serviceName = it })
+            ServiceInputField(
+                label = stringResource(R.string.service_name_label),
+                value = uiState.name,
+                onValueChange = onNameChange
+            )
 
             Spacer(modifier = Modifier.height(12.dp))
-
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Box(modifier = Modifier.weight(1f)) {
-                    InputTextField(label = "Price ($)", value = price, onValueChange = { price = it })
+                    ServiceInputField(
+                        label = stringResource(R.string.price_label),
+                        value = uiState.priceText,
+                        onValueChange = onPriceChange
+                    )
                 }
                 Box(modifier = Modifier.weight(1f)) {
-                    InputTextField(label = "Duration (minutes):", value = duration, onValueChange = { duration = it })
+                    ServiceInputField(
+                        label = stringResource(R.string.duration_minutes_label),
+                        value = uiState.duration,
+                        onValueChange = onDurationChange
+                    )
                 }
             }
 
             Spacer(modifier = Modifier.height(12.dp))
 
-
-            InputTextField(label = "Category", value = category, onValueChange = { category = it })
+            ServiceInputField(
+                label = stringResource(R.string.category_label),
+                value = uiState.category,
+                onValueChange = onCategoryChange
+            )
 
             Spacer(modifier = Modifier.height(12.dp))
 
-
             Column(modifier = Modifier.fillMaxWidth()) {
-                Text(text = "Description", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = DarkBrown, modifier = Modifier.padding(bottom = 4.dp))
+                Text(
+                    text = stringResource(R.string.description_label),
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onBackground,
+                    modifier = Modifier.padding(bottom = 4.dp)
+                )
                 OutlinedTextField(
-                    value = description,
-                    onValueChange = { description = it },
+                    value = uiState.description,
+                    onValueChange = onDescriptionChange,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(60.dp),
+                        .height(72.dp),
                     shape = RoundedCornerShape(16.dp),
                     colors = OutlinedTextFieldDefaults.colors(
-                        focusedContainerColor = CardBackground,
-                        unfocusedContainerColor = CardBackground,
-                        focusedBorderColor = SoftBrown,
-                        unfocusedBorderColor = SoftBrown
+                        focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+                        unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+                        focusedBorderColor = MaterialTheme.colorScheme.secondary,
+                        unfocusedBorderColor = MaterialTheme.colorScheme.secondary
                     ),
-                    textStyle = LocalTextStyle.current.copy(fontSize = 13.sp, color = DarkBrown)
+                    textStyle = MaterialTheme.typography.bodyMedium.copy(
+                        color = MaterialTheme.colorScheme.onBackground
+                    )
                 )
             }
 
             Spacer(modifier = Modifier.height(12.dp))
-
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -170,80 +241,140 @@ fun EditAddServiceScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column {
-                    Text(text = "Featured Service", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = DarkBrown)
+                    Text(
+                        text = stringResource(R.string.featured_service_label),
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onBackground
+                    )
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Switch(
-                            checked = isFeatured,
-                            onCheckedChange = { isFeatured = it },
-                            colors = SwitchDefaults.colors(checkedThumbColor = SoftBrown, checkedTrackColor = CardBackground)
+                            checked = uiState.isFeatured,
+                            onCheckedChange = onFeaturedChange,
+                            colors = SwitchDefaults.colors(
+                                checkedThumbColor = MaterialTheme.colorScheme.secondary,
+                                checkedTrackColor = MaterialTheme.colorScheme.surfaceVariant
+                            )
                         )
                         Spacer(modifier = Modifier.width(4.dp))
-                        Text(text = "Yes", fontSize = 12.sp, color = DarkBrown)
+                        Text(
+                            text = stringResource(R.string.yes_label),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onBackground
+                        )
                     }
                 }
 
                 Column {
-                    Text(text = "Available / Active", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = DarkBrown)
+                    Text(
+                        text = stringResource(R.string.available_active_label),
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onBackground
+                    )
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Switch(
-                            checked = isActive,
-                            onCheckedChange = { isActive = it },
-                            colors = SwitchDefaults.colors(checkedThumbColor = SoftBrown, checkedTrackColor = CardBackground)
+                            checked = uiState.isActive,
+                            onCheckedChange = onActiveChange,
+                            colors = SwitchDefaults.colors(
+                                checkedThumbColor = MaterialTheme.colorScheme.secondary,
+                                checkedTrackColor = MaterialTheme.colorScheme.surfaceVariant
+                            )
                         )
                         Spacer(modifier = Modifier.width(4.dp))
-                        Text(text = "Yes", fontSize = 12.sp, color = DarkBrown)
+                        Text(
+                            text = stringResource(R.string.yes_label),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onBackground
+                        )
                     }
                 }
             }
 
             Spacer(modifier = Modifier.height(8.dp))
 
-
             Column(modifier = Modifier.fillMaxWidth()) {
-                Text(text = "Assign Specialist", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = DarkBrown, modifier = Modifier.padding(bottom = 4.dp))
+                Text(
+                    text = stringResource(R.string.assign_specialist_label),
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onBackground,
+                    modifier = Modifier.padding(bottom = 4.dp)
+                )
                 OutlinedTextField(
-                    value = selectedSpecialist,
-                    onValueChange = {},
+                    value = uiState.selectedSpecialist,
+                    onValueChange = onSpecialistChange,
                     readOnly = true,
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(16.dp),
                     colors = OutlinedTextFieldDefaults.colors(
-                        focusedContainerColor = CardBackground,
-                        unfocusedContainerColor = CardBackground,
-                        focusedBorderColor = SoftBrown,
-                        unfocusedBorderColor = SoftBrown
+                        focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+                        unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+                        focusedBorderColor = MaterialTheme.colorScheme.secondary,
+                        unfocusedBorderColor = MaterialTheme.colorScheme.secondary
                     ),
-                    trailingIcon = { Text(text = "▼", fontSize = 12.sp, color = DarkBrown, modifier = Modifier.padding(end = 12.dp)) },
-                    textStyle = LocalTextStyle.current.copy(fontSize = 13.sp, color = DarkBrown)
+                    trailingIcon = {
+                        Icon(
+                            imageVector = Icons.Default.ArrowDropDown,
+                            contentDescription = stringResource(R.string.dropdown_icon_desc),
+                            tint = MaterialTheme.colorScheme.onBackground
+                        )
+                    },
+                    textStyle = MaterialTheme.typography.bodyMedium.copy(
+                        color = MaterialTheme.colorScheme.onBackground
+                    )
+                )
+            }
+
+            if (uiState.errorMessage != null) {
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    text = uiState.errorMessage,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.fillMaxWidth()
                 )
             }
 
             Spacer(modifier = Modifier.height(20.dp))
 
-
             Button(
                 onClick = onSaveClick,
+                enabled = !uiState.isSaving,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(45.dp),
-                shape = RoundedCornerShape(22.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = CardBackground, contentColor = DarkBrown)
+                    .height(48.dp),
+                shape = RoundedCornerShape(24.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                    contentColor = MaterialTheme.colorScheme.onBackground
+                )
             ) {
-                Text(text = "Save Changes", fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                Text(
+                    text = stringResource(R.string.save_changes),
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold
+                )
             }
 
             Spacer(modifier = Modifier.height(8.dp))
-
 
             Button(
                 onClick = onPreviewClick,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(45.dp),
-                shape = RoundedCornerShape(22.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = CardBackground, contentColor = DarkBrown)
+                    .height(48.dp),
+                shape = RoundedCornerShape(24.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                    contentColor = MaterialTheme.colorScheme.onBackground
+                )
             ) {
-                Text(text = "Preview", fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                Text(
+                    text = stringResource(R.string.preview_button),
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold
+                )
             }
 
             Spacer(modifier = Modifier.height(16.dp))
@@ -252,23 +383,35 @@ fun EditAddServiceScreen(
 }
 
 @Composable
-fun InputTextField(label: String, value: String, onValueChange: (String) -> Unit) {
+private fun ServiceInputField(
+    label: String,
+    value: String,
+    onValueChange: (String) -> Unit
+) {
     Column(modifier = Modifier.fillMaxWidth()) {
-        Text(text = label, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = DarkBrown, modifier = Modifier.padding(bottom = 4.dp))
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.onBackground,
+            modifier = Modifier.padding(bottom = 4.dp)
+        )
         OutlinedTextField(
             value = value,
             onValueChange = onValueChange,
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(50.dp),
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(25.dp),
             colors = OutlinedTextFieldDefaults.colors(
-                focusedContainerColor = CardBackground,
-                unfocusedContainerColor = CardBackground,
-                focusedBorderColor = SoftBrown,
-                unfocusedBorderColor = SoftBrown
+                focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+                unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+                focusedBorderColor = MaterialTheme.colorScheme.secondary,
+                unfocusedBorderColor = MaterialTheme.colorScheme.secondary
             ),
-            textStyle = LocalTextStyle.current.copy(fontSize = 13.sp, color = DarkBrown, fontWeight = FontWeight.Medium)
+            textStyle = MaterialTheme.typography.bodyMedium.copy(
+                color = MaterialTheme.colorScheme.onBackground,
+                fontWeight = FontWeight.Medium
+            )
         )
     }
 }
@@ -277,6 +420,17 @@ fun InputTextField(label: String, value: String, onValueChange: (String) -> Unit
 @Composable
 fun EditAddServicePreview() {
     VeloraspaTheme {
-        EditAddServiceScreen()
+        EditAddServiceScreen(
+            uiState = EditAddServiceUiState(
+                isEditMode = true,
+                name = "Signature Massage",
+                priceText = "90.0",
+                duration = "60 min",
+                category = "Massage",
+                description = "Experience ultimate relaxation with our signature treatment, combining Swedish and deep tissue techniques.",
+                isActive = true,
+                isFeatured = true
+            )
+        )
     }
 }
