@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
+import androidx.sqlite.db.SupportSQLiteDatabase
 import com.veloraspa.app.data.UserDao
 import com.veloraspa.app.data.UserEntity
 
@@ -15,7 +16,7 @@ import com.veloraspa.app.data.UserEntity
         BookingEntity::class,
         UserEntity::class
     ],
-    version = 5,
+    version = 6,
     exportSchema = false
 )
 abstract class VeloraDatabase : RoomDatabase() {
@@ -42,6 +43,14 @@ abstract class VeloraDatabase : RoomDatabase() {
                     "velora_database"
                 )
                     .fallbackToDestructiveMigration(dropAllTables = true)
+                    .addCallback(object : RoomDatabase.Callback() {
+                        override fun onCreate(db: SupportSQLiteDatabase) {
+                            super.onCreate(db)
+                            db.execSQL(
+                                "INSERT INTO users (fullName, email, phone, password, role) VALUES ('Admin Manager', 'admin@veloraspa.com', '1234567890', 'admin123', 'admin')"
+                            )
+                        }
+                    })
                     .build().also { INSTANCE = it }
             }
     }

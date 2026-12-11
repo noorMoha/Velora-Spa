@@ -3,43 +3,95 @@ package com.veloraspa.app.ui.screens
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.outlined.Badge
 import androidx.compose.material.icons.outlined.EventNote
 import androidx.compose.material.icons.outlined.Groups
-import androidx.compose.material.icons.outlined.NotificationsNone
-import androidx.compose.material.icons.outlined.PeopleAlt
 import androidx.compose.material.icons.outlined.Spa
-import androidx.compose.material3.*
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.veloraspa.app.ui.theme.AppTypography
-import com.veloraspa.app.ui.theme.DarkBrown
-import com.veloraspa.app.ui.theme.SoftBrown
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.veloraspa.app.R
+import com.veloraspa.app.data.local.PopularServiceStat
+import com.veloraspa.app.data.local.VeloraDatabase
+import com.veloraspa.app.data.repository.DashboardRepository
+import com.veloraspa.app.data.repository.DashboardStats
 import com.veloraspa.app.ui.theme.VeloraspaTheme
+import com.veloraspa.app.ui.viewmodel.AdminViewModel
 
 @Composable
-fun AdminDashboardScreen(
+fun AdminDashboardRoute(
     onNavigateToManageServices: () -> Unit = {},
     onNavigateToAllAppointments: () -> Unit = {},
     onNavigateToSpecialists: () -> Unit = {},
-    onNavigateToTracker: () -> Unit = {},
     onNavigateToConsumer: () -> Unit = {},
     onNavigateToStaffProfile: () -> Unit = {},
-    onOpenDrawer: () -> Unit = {}
+    viewModel: AdminViewModel? = null
+) {
+    val resolvedViewModel: AdminViewModel = viewModel ?: run {
+        val context = LocalContext.current
+        val database = remember { VeloraDatabase.getDatabase(context) }
+        val repository = remember {
+            DashboardRepository(
+                bookingDao = database.bookingDao(),
+                specialistDao = database.specialistDao()
+            )
+        }
+        viewModel(factory = AdminViewModel.Factory(repository))
+    }
+
+    val stats by resolvedViewModel.dashboardStats.collectAsState()
+
+    AdminDashboardScreen(
+        stats = stats,
+        onNavigateToManageServices = onNavigateToManageServices,
+        onNavigateToAllAppointments = onNavigateToAllAppointments,
+        onNavigateToSpecialists = onNavigateToSpecialists,
+        onNavigateToConsumer = onNavigateToConsumer,
+        onNavigateToStaffProfile = onNavigateToStaffProfile
+    )
+}
+
+@Composable
+fun AdminDashboardScreen(
+    stats: DashboardStats = DashboardStats(),
+    onNavigateToManageServices: () -> Unit = {},
+    onNavigateToAllAppointments: () -> Unit = {},
+    onNavigateToSpecialists: () -> Unit = {},
+    onNavigateToConsumer: () -> Unit = {},
+    onNavigateToStaffProfile: () -> Unit = {}
 ) {
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -58,140 +110,128 @@ fun AdminDashboardScreen(
                 .fillMaxSize()
                 .padding(paddingValues)
                 .padding(horizontal = 16.dp),
+            contentPadding = PaddingValues(top = 12.dp, bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(18.dp)
         ) {
-            item { Spacer(modifier = Modifier.height(6.dp)) }
-
-            // Top Bar: Menu + Bell
             item {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    IconButton(onClick = onOpenDrawer) {
-                        Icon(
-                            imageVector = Icons.Default.Menu,
-                            contentDescription = "Menu",
-                            tint = DarkBrown,
-                            modifier = Modifier.size(26.dp)
-                        )
-                    }
-                    IconButton(
-                        onClick = {},
-                        modifier = Modifier
-                            .size(40.dp)
-                            .clip(CircleShape)
-                            .background(MaterialTheme.colorScheme.surface)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Outlined.NotificationsNone,
-                            contentDescription = "Notifications",
-                            tint = DarkBrown
-                        )
-                    }
-                }
-            }
-
-            // Greeting: "Welcome back, Manager!"
-            item {
-                Column {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(
-                        text = "Welcome back, Manager!",
-                        style = AppTypography.titleLarge.copy(fontSize = 25.sp)
+                        text = stringResource(id = R.string.admin_welcome_title),
+                        style = MaterialTheme.typography.headlineSmall,
+                        color = MaterialTheme.colorScheme.onBackground
                     )
                     Text(
-                        text = "Welcome back, Manager!",
-                        style = AppTypography.bodyMedium.copy(color = SoftBrown)
+                        text = stringResource(id = R.string.admin_welcome_subtitle),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
 
-            // Metrics Row: 24 | 3 | 8
             item {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     AdminMetricCard(
-                        title = "Appointments\nToday",
-                        count = "24",
+                        title = stringResource(id = R.string.metric_appointments_today),
+                        count = stats.todayBookingsCount.toString(),
                         modifier = Modifier.weight(1f)
                     )
                     AdminMetricCard(
-                        title = "Pending\nCancellations",
-                        count = "3",
+                        title = stringResource(id = R.string.metric_pending_bookings),
+                        count = stats.pendingBookingsCount.toString(),
                         modifier = Modifier.weight(1f)
                     )
                     AdminMetricCard(
-                        title = "Roster\non Duty",
-                        count = "8",
+                        title = stringResource(id = R.string.metric_active_specialists),
+                        count = stats.activeSpecialistsCount.toString(),
                         modifier = Modifier.weight(1f)
                     )
                 }
             }
 
-            // Admin Shortcuts (2 rows x 3 items as in diagram)
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
                     Text(
-                        text = "Admin Shortcuts",
-                        style = AppTypography.titleMedium
+                        text = stringResource(id = R.string.admin_shortcuts_title),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onBackground
                     )
 
-                    // Row 1: Manage Services | All Bookings | Specialists
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         AdminShortcutBox(
-                            label = "Manage\nServices",
+                            label = stringResource(id = R.string.shortcut_manage_services),
                             icon = Icons.Outlined.Spa,
                             onClick = onNavigateToManageServices,
                             modifier = Modifier.weight(1f)
                         )
                         AdminShortcutBox(
-                            label = "All Bookings",
+                            label = stringResource(id = R.string.shortcut_all_bookings),
                             icon = Icons.Outlined.EventNote,
                             onClick = onNavigateToAllAppointments,
                             modifier = Modifier.weight(1f)
                         )
                         AdminShortcutBox(
-                            label = "Specialists",
+                            label = stringResource(id = R.string.shortcut_specialists),
                             icon = Icons.Outlined.Badge,
                             onClick = onNavigateToSpecialists,
                             modifier = Modifier.weight(1f)
                         )
                     }
 
-                    // Row 2: Specialists | Tracker | Consumer
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         AdminShortcutBox(
-                            label = "Specialists",
-                            icon = Icons.Outlined.Badge,
-                            onClick = onNavigateToSpecialists,
-                            modifier = Modifier.weight(1f)
-                        )
-                        AdminShortcutBox(
-                            label = "Tracker",
-                            icon = Icons.Outlined.PeopleAlt,
-                            onClick = onNavigateToTracker,
-                            modifier = Modifier.weight(1f)
-                        )
-                        AdminShortcutBox(
-                            label = "Consumer",
+                            label = stringResource(id = R.string.shortcut_consumer),
                             icon = Icons.Outlined.Groups,
                             onClick = onNavigateToConsumer,
                             modifier = Modifier.weight(1f)
                         )
+                        Spacer(modifier = Modifier.weight(1f))
+                        Spacer(modifier = Modifier.weight(1f))
                     }
                 }
             }
 
-            item { Spacer(modifier = Modifier.height(10.dp)) }
+            item {
+                Text(
+                    text = stringResource(id = R.string.popular_services_title),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onBackground
+                )
+            }
+
+            if (stats.popularServices.isEmpty()) {
+                item {
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(14.dp),
+                        colors = CardDefaults.cardColors(
+                            containerColor = MaterialTheme.colorScheme.surface
+                        )
+                    ) {
+                        Text(
+                            text = stringResource(id = R.string.popular_services_empty),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(16.dp)
+                        )
+                    }
+                }
+            } else {
+                items(
+                    items = stats.popularServices,
+                    key = { it.serviceId }
+                ) { serviceStat ->
+                    PopularServiceRowCard(stat = serviceStat)
+                }
+            }
         }
     }
 }
@@ -217,18 +257,18 @@ private fun AdminMetricCard(
         ) {
             Text(
                 text = title,
-                style = AppTypography.bodyMedium.copy(
-                    color = DarkBrown,
-                    fontWeight = FontWeight.Medium,
-                    lineHeight = 14.sp
+                style = MaterialTheme.typography.bodyMedium.copy(
+                    fontWeight = FontWeight.Medium
                 ),
+                color = MaterialTheme.colorScheme.onSurface,
                 textAlign = TextAlign.Center
             )
             Text(
                 text = count,
-                fontSize = 28.sp,
-                fontWeight = FontWeight.Bold,
-                color = DarkBrown
+                style = MaterialTheme.typography.headlineMedium.copy(
+                    fontWeight = FontWeight.Bold
+                ),
+                color = MaterialTheme.colorScheme.onSurface
             )
         }
     }
@@ -252,7 +292,7 @@ private fun AdminShortcutBox(
                 .background(MaterialTheme.colorScheme.surface)
                 .border(
                     width = 1.dp,
-                    color = SoftBrown.copy(alpha = 0.25f),
+                    color = MaterialTheme.colorScheme.outlineVariant,
                     shape = RoundedCornerShape(16.dp)
                 ),
             contentAlignment = Alignment.Center
@@ -260,20 +300,61 @@ private fun AdminShortcutBox(
             Icon(
                 imageVector = icon,
                 contentDescription = label,
-                tint = DarkBrown,
+                tint = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.size(32.dp)
             )
         }
         Spacer(modifier = Modifier.height(6.dp))
         Text(
             text = label,
-            style = AppTypography.bodyMedium.copy(
-                color = DarkBrown,
-                fontWeight = FontWeight.Medium,
-                lineHeight = 14.sp
+            style = MaterialTheme.typography.bodyMedium.copy(
+                fontWeight = FontWeight.Medium
             ),
+            color = MaterialTheme.colorScheme.onBackground,
             textAlign = TextAlign.Center
         )
+    }
+}
+
+@Composable
+private fun PopularServiceRowCard(
+    stat: PopularServiceStat,
+    modifier: Modifier = Modifier
+) {
+    Card(
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(12.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = stat.serviceName,
+                    style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Text(
+                    text = stat.category,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            Text(
+                text = stringResource(
+                    id = R.string.popular_service_bookings_count,
+                    stat.bookingCount
+                ),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.primary
+            )
+        }
     }
 }
 
@@ -281,6 +362,21 @@ private fun AdminShortcutBox(
 @Composable
 fun AdminDashboardScreenPreview() {
     VeloraspaTheme {
-        AdminDashboardScreen()
+        AdminDashboardScreen(
+            stats = DashboardStats(
+                todayBookingsCount = 24,
+                pendingBookingsCount = 3,
+                activeSpecialistsCount = 8,
+                popularServices = listOf(
+                    PopularServiceStat(
+                        serviceId = "1",
+                        serviceName = "Deep Tissue Massage",
+                        category = "Massage",
+                        price = 250.0,
+                        bookingCount = 14
+                    )
+                )
+            )
+        )
     }
 }
