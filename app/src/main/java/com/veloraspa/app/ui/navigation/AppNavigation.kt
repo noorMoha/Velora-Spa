@@ -37,6 +37,9 @@ import com.veloraspa.app.ui.screens.ServiceDetailsRoute
 import com.veloraspa.app.ui.screens.SignUpScreen
 import com.veloraspa.app.ui.screens.SplashScreen
 import com.veloraspa.app.ui.screens.StaffAndReviewsRoute
+import com.veloraspa.app.ui.screens.StaffAndReviewsScreen
+import com.veloraspa.app.ui.screens.BookAppointmentRoute
+import com.veloraspa.app.ui.screens.ProfileScreen
 import com.veloraspa.app.ui.screens.StaffProfileScreen
 import com.veloraspa.app.ui.viewmodel.AllAppointmentsViewModel
 import com.veloraspa.app.ui.viewmodel.AuthViewModel
@@ -408,7 +411,7 @@ fun AppNavigation(
         }
 
         composable(Screen.BookAppointment.route) {
-            BookAppointmentScreen(
+            BookAppointmentRoute(
                 onBackClick = {
                     navController.popBackStack()
                 },
