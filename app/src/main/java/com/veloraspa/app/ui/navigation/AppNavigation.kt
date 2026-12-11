@@ -2,8 +2,10 @@ package com.veloraspa.app.ui.navigation
 import com.veloraspa.app.ui.screens.AdminDashboardRoute
 import com.veloraspa.app.ui.screens.HomeRoute
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
@@ -13,19 +15,21 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.veloraspa.app.data.AuthRepository
 import com.veloraspa.app.data.local.VeloraDatabase
+import com.veloraspa.app.data.repository.BookingRepository
 import com.veloraspa.app.data.repository.FavoriteRepository
 import com.veloraspa.app.data.repository.ServiceRepository
+import com.veloraspa.app.data.repository.SpecialistRepository
 import com.veloraspa.app.ui.screens.AdminDashboardScreen
 import com.veloraspa.app.ui.screens.AdminStaffLoginScreen
-import com.veloraspa.app.ui.screens.AllAppointmentsScreen
+import com.veloraspa.app.ui.screens.AllAppointmentsRoute
 import com.veloraspa.app.ui.screens.AppointmentConfirmedScreen
 import com.veloraspa.app.ui.screens.BookAppointmentScreen
 import com.veloraspa.app.ui.screens.BrowseServicesScreen
 import com.veloraspa.app.ui.screens.EditAddServiceRoute
-import com.veloraspa.app.ui.screens.FavoritesScreen
+import com.veloraspa.app.ui.screens.FavoritesRoute
 import com.veloraspa.app.ui.screens.HomeScreen
 import com.veloraspa.app.ui.screens.LoginScreen
-import com.veloraspa.app.ui.screens.ManageBookingsScreen
+import com.veloraspa.app.ui.screens.ManageBookingsRoute
 import com.veloraspa.app.ui.screens.ManageServicesScreen
 import com.veloraspa.app.ui.screens.OurSpecialistsRoute
 import com.veloraspa.app.ui.screens.ProfileScreen
@@ -34,7 +38,9 @@ import com.veloraspa.app.ui.screens.SignUpScreen
 import com.veloraspa.app.ui.screens.SplashScreen
 import com.veloraspa.app.ui.screens.StaffAndReviewsRoute
 import com.veloraspa.app.ui.screens.StaffProfileScreen
+import com.veloraspa.app.ui.viewmodel.AllAppointmentsViewModel
 import com.veloraspa.app.ui.viewmodel.AuthViewModel
+import com.veloraspa.app.ui.viewmodel.BookingsAndFavoritesViewModel
 import com.veloraspa.app.ui.viewmodel.EditAddServiceViewModel
 import com.veloraspa.app.ui.viewmodel.ServiceDetailsViewModel
 
@@ -69,10 +75,14 @@ fun AppNavigation(
     val authRepository = remember(database) { AuthRepository(database.userDao()) }
     val serviceRepository = remember(database) { ServiceRepository(database.serviceDao()) }
     val favoriteRepository = remember(database) { FavoriteRepository(database.favoriteDao()) }
+    val bookingRepository = remember(database) { BookingRepository(database.bookingDao()) }
+    val specialistRepository = remember(database) { SpecialistRepository(database.specialistDao()) }
 
     val authViewModel: AuthViewModel = viewModel(
         factory = AuthViewModel.Factory(authRepository)
     )
+    val authState by authViewModel.uiState.collectAsStateWithLifecycle()
+    val currentUserId = authState.currentUser?.id ?: 0
 
     NavHost(
         navController = navController,
@@ -174,7 +184,7 @@ fun AppNavigation(
                 key = "service_details_$serviceId",
                 factory = ServiceDetailsViewModel.Factory(
                     serviceId = serviceId,
-                    userId = 0,
+                    userId = currentUserId,
                     serviceRepository = serviceRepository,
                     favoriteRepository = favoriteRepository
                 )
@@ -195,7 +205,7 @@ fun AppNavigation(
                 key = "service_details_default",
                 factory = ServiceDetailsViewModel.Factory(
                     serviceId = "1",
-                    userId = 0,
+                    userId = currentUserId,
                     serviceRepository = serviceRepository,
                     favoriteRepository = favoriteRepository
                 )
@@ -280,7 +290,18 @@ fun AppNavigation(
         }
 
         composable(Screen.ManageBookings.route) {
-            ManageBookingsScreen(
+            val bookingsViewModel: BookingsAndFavoritesViewModel = viewModel(
+                key = "bookings_$currentUserId",
+                factory = BookingsAndFavoritesViewModel.Factory(
+                    userId = currentUserId,
+                    bookingRepository = bookingRepository,
+                    favoriteRepository = favoriteRepository,
+                    serviceRepository = serviceRepository,
+                    specialistRepository = specialistRepository
+                )
+            )
+            ManageBookingsRoute(
+                viewModel = bookingsViewModel,
                 onBackClick = {
                     navController.popBackStack()
                 },
@@ -291,12 +312,23 @@ fun AppNavigation(
         }
 
         composable(Screen.Favorites.route) {
-            FavoritesScreen(
+            val favoritesViewModel: BookingsAndFavoritesViewModel = viewModel(
+                key = "favorites_$currentUserId",
+                factory = BookingsAndFavoritesViewModel.Factory(
+                    userId = currentUserId,
+                    bookingRepository = bookingRepository,
+                    favoriteRepository = favoriteRepository,
+                    serviceRepository = serviceRepository,
+                    specialistRepository = specialistRepository
+                )
+            )
+            FavoritesRoute(
+                viewModel = favoritesViewModel,
                 onBackClick = {
                     navController.popBackStack()
                 },
-                onBookServiceClick = { _ ->
-                    navController.navigate(Screen.BookAppointment.route)
+                onBookServiceClick = { service ->
+                    navController.navigate("${Screen.ServiceDetails.route}/${service.id}")
                 },
                 onSelectSpecialistClick = { _ ->
                     navController.navigate(Screen.BookAppointment.route)
@@ -305,7 +337,16 @@ fun AppNavigation(
         }
 
         composable(Screen.AllAppointments.route) {
-            AllAppointmentsScreen(
+            val appointmentsViewModel: AllAppointmentsViewModel = viewModel(
+                factory = AllAppointmentsViewModel.Factory(
+                    bookingRepository = bookingRepository,
+                    favoriteRepository = favoriteRepository,
+                    serviceRepository = serviceRepository,
+                    specialistRepository = specialistRepository
+                )
+            )
+            AllAppointmentsRoute(
+                viewModel = appointmentsViewModel,
                 onBackClick = {
                     navController.popBackStack()
                 }
