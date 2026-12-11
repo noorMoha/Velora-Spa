@@ -1,5 +1,6 @@
 package com.veloraspa.app.ui.navigation
-
+import com.veloraspa.app.ui.screens.AdminDashboardRoute
+import com.veloraspa.app.ui.screens.HomeRoute
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
@@ -312,7 +313,8 @@ fun AppNavigation(
         }
 
         composable(Screen.Home.route) {
-            HomeScreen(
+            HomeRoute(
+                serviceRepository = serviceRepository,
                 onNavigateToServices = { _ ->
                     navController.navigate(Screen.BrowseServices.route)
                 },
@@ -335,22 +337,13 @@ fun AppNavigation(
         }
 
         composable(Screen.AdminDashboard.route) {
-            AdminDashboardScreen(
-                onNavigateToManageServices = {
-                    navController.navigate(Screen.ManageServices.route)
-                },
-                onNavigateToAllAppointments = {
-                    navController.navigate(Screen.AllAppointments.route)
-                },
-                onNavigateToSpecialists = {
-                    navController.navigate(Screen.StaffAndReviews.route)
-                },
-                onNavigateToConsumer = {
-                    navController.navigate(Screen.Home.route)
-                },
-                onNavigateToStaffProfile = {
-                    navController.navigate(Screen.StaffProfile.route)
-                }
+            AdminDashboardRoute(
+                onNavigateToManageServices = { navController.navigate(Screen.ManageServices.route) },
+                onNavigateToAllAppointments = { navController.navigate(Screen.AllAppointments.route) },
+                onNavigateToSpecialists = { navController.navigate(Screen.StaffAndReviews.route) },
+                onNavigateToConsumer = { navController.navigate(Screen.Home.route) },
+                onNavigateToStaffProfile = { navController.navigate(Screen.StaffProfile.route) },
+
             )
         }
 
