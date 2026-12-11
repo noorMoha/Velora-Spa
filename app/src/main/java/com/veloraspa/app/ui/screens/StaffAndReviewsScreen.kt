@@ -67,6 +67,7 @@ import com.veloraspa.app.R
 import com.veloraspa.app.data.local.Specialist
 import com.veloraspa.app.ui.viewmodel.SpecialistViewModel
 import com.veloraspa.app.ui.viewmodel.SpecialistsUiState
+import com.veloraspa.app.util.SpaNotificationHelper
 
 private val PinkBackground = Color(0xFFF9E6EA)
 private val CardCream = Color(0xFFF2ECD7)
@@ -115,6 +116,7 @@ fun StaffAndReviewsScreen(
     onMessageShown: () -> Unit = {}
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
+    val context = LocalContext.current
     var showAddDialog by remember { mutableStateOf(false) }
     var editingSpecialist by remember { mutableStateOf<Specialist?>(null) }
     var schedulingSpecialist by remember { mutableStateOf<Specialist?>(null) }
@@ -123,6 +125,11 @@ fun StaffAndReviewsScreen(
         val message = uiState.message
         if (message != null) {
             snackbarHostState.showSnackbar(message)
+            SpaNotificationHelper.showImportantNotification(
+                context = context,
+                title = "Velora Spa • Saved Successfully",
+                message = message
+            )
             onMessageShown()
         }
     }

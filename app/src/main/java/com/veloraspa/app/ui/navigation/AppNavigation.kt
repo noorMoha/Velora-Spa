@@ -1,9 +1,17 @@
 package com.veloraspa.app.ui.navigation
+
+import android.Manifest
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import com.veloraspa.app.ui.screens.AdminDashboardRoute
 import com.veloraspa.app.ui.screens.HomeRoute
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -46,6 +54,9 @@ import com.veloraspa.app.ui.viewmodel.AuthViewModel
 import com.veloraspa.app.ui.viewmodel.BookingsAndFavoritesViewModel
 import com.veloraspa.app.ui.viewmodel.EditAddServiceViewModel
 import com.veloraspa.app.ui.viewmodel.ServiceDetailsViewModel
+import com.veloraspa.app.util.ObserveSystemBroadcasts
+import com.veloraspa.app.util.SpaNotificationHelper
+
 import com.veloraspa.app.ui.screens.BrowseServicesRoute
 import com.veloraspa.app.ui.screens.ManageServicesRoute
 import com.veloraspa.app.ui.viewmodel.BrowseServicesViewModel
@@ -89,6 +100,75 @@ fun AppNavigation(
     )
     val authState by authViewModel.uiState.collectAsStateWithLifecycle()
     val currentUserId = authState.currentUser?.id ?: 0
+
+    var isInitialNetworkEvent by remember { mutableStateOf(true) }
+
+    val permissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { }
+
+    LaunchedEffect(Unit) {
+        SpaNotificationHelper.createNotificationChannel(context)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+    }
+
+    ObserveSystemBroadcasts(
+        onAirplaneModeChanged = { isAirplaneOn ->
+            if (isAirplaneOn) {
+                SpaNotificationHelper.showImportantNotification(
+                    context = context,
+                    title = "Velora Spa • Airplane Mode ON",
+                    message = "Airplane mode enabled. Data is saved locally in Room.",
+                    notificationId = 1001
+                )
+            } else {
+                SpaNotificationHelper.showImportantNotification(
+                    context = context,
+                    title = "Velora Spa • Airplane Mode OFF",
+                    message = "Airplane mode disabled. Device back to normal mode.",
+                    notificationId = 1001
+                )
+            }
+        },
+        onBatteryStatusChanged = { isBatteryLow ->
+            if (isBatteryLow) {
+                SpaNotificationHelper.showImportantNotification(
+                    context = context,
+                    title = "Velora Spa • Low Battery",
+                    message = "Battery is low. Please save your updates.",
+                    notificationId = 1002
+                )
+            } else {
+                SpaNotificationHelper.showImportantNotification(
+                    context = context,
+                    title = "Velora Spa • Battery Recovered",
+                    message = "Battery level is back to normal.",
+                    notificationId = 1002
+                )
+            }
+        },
+        onNetworkChanged = { isConnected ->
+            if (isInitialNetworkEvent) {
+                isInitialNetworkEvent = false
+            } else if (!isConnected) {
+                SpaNotificationHelper.showImportantNotification(
+                    context = context,
+                    title = "Velora Spa • No Internet",
+                    message = "Internet connection lost. Working in offline mode.",
+                    notificationId = 1003
+                )
+            } else {
+                SpaNotificationHelper.showImportantNotification(
+                    context = context,
+                    title = "Velora Spa • Back Online",
+                    message = "Internet connection restored.",
+                    notificationId = 1003
+                )
+            }
+        }
+    )
 
     NavHost(
         navController = navController,
@@ -478,6 +558,11 @@ fun AppNavigation(
                     navController.popBackStack()
                 },
                 onSubmitClick = { _, _, _ ->
+                    SpaNotificationHelper.showImportantNotification(
+                        context = context,
+                        title = "Velora Spa • Profile Updated",
+                        message = "Your profile changes have been saved."
+                    )
                 }
             )
         }

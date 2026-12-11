@@ -52,6 +52,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.veloraspa.app.data.MockDataSource
+import com.veloraspa.app.model.Booking
+import com.veloraspa.app.ui.theme.*
+import com.veloraspa.app.util.SpaNotificationHelper
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.veloraspa.app.R
 import com.veloraspa.app.data.local.BookingStatus
@@ -95,6 +99,12 @@ fun ManageBookingsScreen(
     onMessageShown: () -> Unit = {}
 ) {
     val context = LocalContext.current
+    var selectedTab by remember { mutableIntStateOf(0) }
+    val tabs = listOf("Upcoming", "History")
+
+    val bookings = remember {
+        mutableStateListOf<Booking>().apply { addAll(MockDataSource.bookingsList) }
+    }
     val snackbarHostState = remember { SnackbarHostState() }
 
     LaunchedEffect(uiState.messageRes) {
@@ -164,6 +174,29 @@ fun ManageBookingsScreen(
                 uiState.visibleBookings.isEmpty() -> {
                     SpaEmptyState(messageRes = R.string.bookings_empty)
                 }
+            } else {
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                ) {
+                    items(filteredBookings) { booking ->
+                        BookingItemCard(
+                            booking = booking,
+                            isUpcoming = selectedTab == 0,
+                            onCancelClick = {
+                                val index = bookings.indexOf(booking)
+                                if (index != -1) {
+                                    bookings[index] = booking.copy(status = "Cancelled")
+                                    SpaNotificationHelper.showImportantNotification(
+                                        context = context,
+                                        title = "Velora Spa • Booking Cancelled",
+                                        message = "Your ${booking.serviceName} appointment (#${booking.bookingId}) has been cancelled."
+                                    )
+                                }
+                            },
+                            onRescheduleClick = { onRescheduleClick(booking) }
+                        )
 
                 else -> {
                     LazyColumn(
