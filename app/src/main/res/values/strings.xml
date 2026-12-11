@@ -98,4 +98,31 @@
     <string name="appointments_complete">Complete</string>
     <string name="appointments_confirmed_message">Appointment confirmed</string>
     <string name="appointments_completed_message">Appointment marked as completed</string>
+
+
+    <!-- Browse Services -->
+    <string name="browse_services_title">Browse Services</string>
+    <string name="browse_services_categories">Categories</string>
+    <string name="browse_services_category_all">All</string>
+    <string name="browse_services_no_matches">No matching services found.</string>
+    <string name="browse_services_cd_search">Search services</string>
+    <string name="browse_services_cd_service_icon">%1$s icon</string>
+    <string name="browse_services_cd_bookmark_add">Bookmark %1$s</string>
+    <string name="browse_services_cd_bookmark_remove">Remove %1$s from bookmarks</string>
+    <string name="browse_services_card_meta_format">%1$s (%2$s • $%3$d)</string>
+
+    <!-- Manage Services -->
+    <string name="manage_services_title">Manage Services</string>
+    <string name="manage_services_add_new">Add New Service</string>
+    <string name="manage_services_column_service">Service</string>
+    <string name="manage_services_column_actions">Edit/Delete</string>
+    <string name="manage_services_empty">No services available.</string>
+    <string name="manage_services_cd_delete">Delete %1$s</string>
+    <string name="manage_services_cd_edit">Edit %1$s</string>
+    <string name="nav_home">Home</string>
+    <string name="nav_bookings">Bookings</string>
+    <string name="nav_favorites">Favorites</string>
+    <string name="nav_profile">Profile</string>
+
+
 </resources>
