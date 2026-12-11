@@ -53,8 +53,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.veloraspa.app.ui.theme.*
-import com.veloraspa.app.util.SpaNotificationHelper
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.veloraspa.app.R
 import com.veloraspa.app.ui.theme.CardBackground
@@ -65,6 +63,7 @@ import com.veloraspa.app.ui.theme.StarYellow
 import com.veloraspa.app.ui.theme.VeloraspaTheme
 import com.veloraspa.app.ui.viewmodel.BookAppointmentUiState
 import com.veloraspa.app.ui.viewmodel.BookAppointmentViewModel
+import com.veloraspa.app.util.SpaNotificationHelper
 
 private val CalendarAccentSurface = Color(0xFFF3B8BE)
 private val UnselectedSlotSurface = Color(0xFFF3D4D8)
@@ -128,6 +127,7 @@ fun BookAppointmentScreen(
     onBookingConfirmed: (date: String, time: String, specialist: String) -> Unit = { _, _, _ -> },
     modifier: Modifier = Modifier
 ) {
+    val context = LocalContext.current
     val scrollState = rememberScrollState()
     val leadingBlanks = 2
     val daysInMonth = (1..31).toList()
@@ -271,15 +271,13 @@ fun BookAppointmentScreen(
 
             Button(
                 onClick = {
-
-         SpaNotificationHelper.showImportantNotification(
-                            context = context,
-                            title = "Velora Spa • Booking Confirmed",
-                            message = "Appointment with ${uiState.specialistName} on $formattedSelectedDate at ${uiState.selectedTime}."
-                        )
-                        onConfirmBookingClick(formattedSelectedDate)
-                        onBookingConfirmed(formattedSelectedDate, uiState.selectedTime, uiState.specialistName)
-
+                    SpaNotificationHelper.showImportantNotification(
+                        context = context,
+                        title = "Velora Spa • Booking Confirmed",
+                        message = "Appointment with ${uiState.specialistName} on $formattedSelectedDate at ${uiState.selectedTime}."
+                    )
+                    onConfirmBookingClick(formattedSelectedDate)
+                    onBookingConfirmed(formattedSelectedDate, uiState.selectedTime, uiState.specialistName)
                 },
                 enabled = !uiState.isSaving,
                 modifier = Modifier

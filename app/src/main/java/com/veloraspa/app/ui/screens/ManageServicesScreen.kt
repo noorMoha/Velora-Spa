@@ -49,13 +49,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.veloraspa.app.util.SpaNotificationHelper
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.veloraspa.app.R
 import com.veloraspa.app.data.local.ServiceEntity
 import com.veloraspa.app.ui.theme.VeloraspaTheme
 import com.veloraspa.app.ui.viewmodel.ManageServicesUiState
 import com.veloraspa.app.ui.viewmodel.ManageServicesViewModel
+import com.veloraspa.app.util.SpaNotificationHelper
 
 private val BackgroundPink = Color(0xFFF3E5E6)
 private val DarkBrown = Color(0xFF5D3A24)
@@ -76,29 +76,28 @@ fun ManageServicesRoute(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
-    val backgroundPink = Color(0xFFF3E5E6)
-    val darkBrown = Color(0xFF5D3A24)
-    val cardCream = Color(0xFFF3EAD8)
-    val mutedGold = Color(0xFFA68B67)
-    val textDark = Color(0xFF3E2723)
-
-    val services = remember {
-        mutableStateListOf(
-            ManagedServiceItem(1, "Signature Massage", 60, true),
-            ManagedServiceItem(2, "HydraFacial Treatment", 45, true),
-            ManagedServiceItem(3, "Body Scrub", 60, true),
-            ManagedServiceItem(4, "Hair Treatment", 60, true),
-            ManagedServiceItem(5, "Deep Tissue Massage", 75, true)
-        )
-    }
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
     ManageServicesScreen(
         uiState = uiState,
         onBackClick = onBackClick,
         onAddServiceClick = onAddServiceClick,
-        onToggleServiceActive = viewModel::onToggleServiceActive,
-        onDeleteService = viewModel::onDeleteService,
+        onToggleServiceActive = { service, checked ->
+            viewModel.onToggleServiceActive(service, checked)
+            SpaNotificationHelper.showImportantNotification(
+                context = context,
+                title = "Velora Spa • Service Status",
+                message = "${service.name} is now ${if (checked) "active" else "inactive"}."
+            )
+        },
+        onDeleteService = { service ->
+            viewModel.onDeleteService(service)
+            SpaNotificationHelper.showImportantNotification(
+                context = context,
+                title = "Velora Spa • Service Deleted",
+                message = "${service.name} has been removed from services."
+            )
+        },
         onEditServiceClick = onEditServiceClick,
         onNavigateHome = onNavigateHome,
         onNavigateBookings = onNavigateBookings,
@@ -290,43 +289,6 @@ fun ManageServicesScreen(
                     }
                 }
 
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(4.dp)
-                            ) {
-                                Switch(
-                                    checked = service.isActive,
-                                    onCheckedChange = { checked ->
-                                        val index = services.indexOfFirst { it.id == service.id }
-                                        if (index != -1) {
-                                            services[index] = service.copy(isActive = checked)
-                                            SpaNotificationHelper.showImportantNotification(
-                                                context = context,
-                                                title = "Velora Spa • Service Status",
-                                                message = "${service.name} is now ${if (checked) "active" else "inactive"}."
-                                            )
-                                        }
-                                    },
-                                    colors = SwitchDefaults.colors(
-                                        checkedThumbColor = Color.White,
-                                        checkedTrackColor = mutedGold,
-                                        uncheckedThumbColor = Color.White,
-                                        uncheckedTrackColor = Color(0xFFD5C8B8),
-                                        uncheckedBorderColor = Color.Transparent,
-                                        checkedBorderColor = Color.Transparent
-                                    )
-                                )
-
-                                IconButton(
-                                    onClick = {
-                                        services.remove(service)
-                                        SpaNotificationHelper.showImportantNotification(
-                                            context = context,
-                                            title = "Velora Spa • Service Deleted",
-                                            message = "${service.name} has been removed from services."
-                                        )
-                                    },
-                                    modifier = Modifier.size(34.dp)
                 uiState.services.isEmpty() -> {
                     Box(
                         modifier = Modifier.fillMaxSize(),
@@ -433,84 +395,10 @@ fun ManageServicesScreen(
             }
         }
     }
-
-    if (showDialog) {
-        AlertDialog(
-            onDismissRequest = { showDialog = false },
-            containerColor = cardCream,
-            title = {
-                Text(
-                    text = if (editingService == null) "Add New Service" else "Edit Service",
-                    color = textDark,
-                    fontWeight = FontWeight.Bold
-                )
-            },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    OutlinedTextField(
-                        value = serviceNameInput,
-                        onValueChange = { serviceNameInput = it },
-                        label = { Text("Service Name") },
-                        singleLine = true
-                    )
-                    OutlinedTextField(
-                        value = serviceDurationInput,
-                        onValueChange = { serviceDurationInput = it.filter { ch -> ch.isDigit() } },
-                        label = { Text("Duration (mins)") },
-                        singleLine = true
-                    )
-                }
-            },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        val trimmedName = serviceNameInput.trim()
-                        val mins = serviceDurationInput.toIntOrNull() ?: 60
-                        if (trimmedName.isNotEmpty()) {
-                            val current = editingService
-                            if (current == null) {
-                                val nextId = (services.maxOfOrNull { it.id } ?: 0) + 1
-                                services.add(ManagedServiceItem(nextId, trimmedName, mins, true))
-                                SpaNotificationHelper.showImportantNotification(
-                                    context = context,
-                                    title = "Velora Spa • Service Added",
-                                    message = "$trimmedName ($mins mins) has been added."
-                                )
-                            } else {
-                                val idx = services.indexOfFirst { it.id == current.id }
-                                if (idx != -1) {
-                                    services[idx] = current.copy(
-                                        name = trimmedName,
-                                        durationMinutes = mins
-                                    )
-                                    SpaNotificationHelper.showImportantNotification(
-                                        context = context,
-                                        title = "Velora Spa • Service Updated",
-                                        message = "$trimmedName ($mins mins) has been updated."
-                                    )
-                                }
-                            }
-                            showDialog = false
-                        }
-                    },
-                    colors = ButtonDefaults.buttonColors(containerColor = darkBrown)
-                ) {
-                    Text("Save", color = Color.White)
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showDialog = false }) {
-                    Text("Cancel", color = textDark)
-                }
-            }
-        )
-    }
 }
 
 @Preview(showBackground = true, showSystemUi = true)
 @Composable
-fun ManageServicesScreenPreview() {
-    ManageServicesScreen()
 private fun ManageServicesScreenPreview() {
     VeloraspaTheme {
         ManageServicesScreen(

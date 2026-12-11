@@ -19,7 +19,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.CalendarToday
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Schedule
@@ -46,16 +46,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.veloraspa.app.data.MockDataSource
-import com.veloraspa.app.model.Booking
-import com.veloraspa.app.ui.theme.*
-import com.veloraspa.app.util.SpaNotificationHelper
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.veloraspa.app.R
 import com.veloraspa.app.data.local.BookingStatus
@@ -69,6 +66,7 @@ import com.veloraspa.app.ui.viewmodel.BookingItemUi
 import com.veloraspa.app.ui.viewmodel.BookingsAndFavoritesUiState
 import com.veloraspa.app.ui.viewmodel.BookingsAndFavoritesViewModel
 import com.veloraspa.app.ui.viewmodel.BookingsTab
+import com.veloraspa.app.util.SpaNotificationHelper
 
 @Composable
 fun ManageBookingsRoute(
@@ -76,13 +74,21 @@ fun ManageBookingsRoute(
     onBackClick: () -> Unit = {},
     onRescheduleClick: (BookingItemUi) -> Unit = {}
 ) {
+    val context = LocalContext.current
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
     ManageBookingsScreen(
         uiState = uiState,
         onBackClick = onBackClick,
         onTabSelected = viewModel::onBookingsTabSelected,
-        onCancelClick = { booking -> viewModel.onCancelBooking(booking.id) },
+        onCancelClick = { booking ->
+            viewModel.onCancelBooking(booking.id)
+            SpaNotificationHelper.showImportantNotification(
+                context = context,
+                title = "Velora Spa • Booking Cancelled",
+                message = "Your ${booking.serviceName ?: "appointment"} (#${booking.id}) has been cancelled."
+            )
+        },
         onRescheduleClick = onRescheduleClick,
         onMessageShown = viewModel::onMessageShown
     )
@@ -99,12 +105,6 @@ fun ManageBookingsScreen(
     onMessageShown: () -> Unit = {}
 ) {
     val context = LocalContext.current
-    var selectedTab by remember { mutableIntStateOf(0) }
-    val tabs = listOf("Upcoming", "History")
-
-    val bookings = remember {
-        mutableStateListOf<Booking>().apply { addAll(MockDataSource.bookingsList) }
-    }
     val snackbarHostState = remember { SnackbarHostState() }
 
     LaunchedEffect(uiState.messageRes) {
@@ -130,7 +130,7 @@ fun ManageBookingsScreen(
                 navigationIcon = {
                     IconButton(onClick = onBackClick) {
                         Icon(
-                            imageVector = Icons.Default.ArrowBack,
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = stringResource(R.string.cd_back),
                             tint = DarkBrown
                         )
@@ -174,29 +174,6 @@ fun ManageBookingsScreen(
                 uiState.visibleBookings.isEmpty() -> {
                     SpaEmptyState(messageRes = R.string.bookings_empty)
                 }
-            } else {
-                LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(16.dp)
-                ) {
-                    items(filteredBookings) { booking ->
-                        BookingItemCard(
-                            booking = booking,
-                            isUpcoming = selectedTab == 0,
-                            onCancelClick = {
-                                val index = bookings.indexOf(booking)
-                                if (index != -1) {
-                                    bookings[index] = booking.copy(status = "Cancelled")
-                                    SpaNotificationHelper.showImportantNotification(
-                                        context = context,
-                                        title = "Velora Spa • Booking Cancelled",
-                                        message = "Your ${booking.serviceName} appointment (#${booking.bookingId}) has been cancelled."
-                                    )
-                                }
-                            },
-                            onRescheduleClick = { onRescheduleClick(booking) }
-                        )
 
                 else -> {
                     LazyColumn(
@@ -391,7 +368,7 @@ fun BookingItemCard(
 
 @Composable
 fun BookingInfoRow(
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    icon: ImageVector,
     @StringRes contentDescriptionRes: Int,
     text: String
 ) {
