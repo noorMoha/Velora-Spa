@@ -46,7 +46,10 @@ import com.veloraspa.app.ui.viewmodel.AuthViewModel
 import com.veloraspa.app.ui.viewmodel.BookingsAndFavoritesViewModel
 import com.veloraspa.app.ui.viewmodel.EditAddServiceViewModel
 import com.veloraspa.app.ui.viewmodel.ServiceDetailsViewModel
-
+import com.veloraspa.app.ui.screens.BrowseServicesRoute
+import com.veloraspa.app.ui.screens.ManageServicesRoute
+import com.veloraspa.app.ui.viewmodel.BrowseServicesViewModel
+import com.veloraspa.app.ui.viewmodel.ManageServicesViewModel
 sealed class Screen(val route: String) {
     object Splash : Screen("splash")
     object Login : Screen("login")
@@ -392,20 +395,55 @@ fun AppNavigation(
         }
 
         composable(Screen.BrowseServices.route) {
-            BrowseServicesScreen(
+            val browseViewModel: BrowseServicesViewModel = viewModel(
+                key = "browse_services_$currentUserId",
+                factory = BrowseServicesViewModel.Factory(
+                    userId = currentUserId,
+                    serviceRepository = serviceRepository,
+                    favoriteRepository = favoriteRepository
+                )
+            )
+            BrowseServicesRoute(
+                viewModel = browseViewModel,
                 onBackClick = {
                     navController.popBackStack()
                 },
-                onBookService = { _ ->
-                    navController.navigate(Screen.ServiceDetails.route)
+                onBookService = { service ->
+                    navController.navigate("${Screen.ServiceDetails.route}/${service.id}")
                 }
             )
         }
 
         composable(Screen.ManageServices.route) {
-            ManageServicesScreen(
+            val manageViewModel: ManageServicesViewModel = viewModel(
+                factory = ManageServicesViewModel.Factory(
+                    serviceRepository = serviceRepository
+                )
+            )
+            ManageServicesRoute(
+                viewModel = manageViewModel,
                 onBackClick = {
                     navController.popBackStack()
+                },
+                onAddServiceClick = {
+                    navController.navigate(Screen.EditAddService.route)
+                },
+                onEditServiceClick = { service ->
+                    navController.navigate("${Screen.EditAddService.route}?serviceId=${service.id}")
+                },
+                onNavigateHome = {
+                    navController.navigate(Screen.Home.route) {
+                        popUpTo(Screen.Home.route) { inclusive = false }
+                    }
+                },
+                onNavigateBookings = {
+                    navController.navigate(Screen.AllAppointments.route)
+                },
+                onNavigateFavorites = {
+                    navController.navigate(Screen.Favorites.route)
+                },
+                onNavigateProfile = {
+                    navController.navigate(Screen.StaffProfile.route)
                 }
             )
         }
