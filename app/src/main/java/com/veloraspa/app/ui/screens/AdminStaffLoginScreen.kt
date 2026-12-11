@@ -2,18 +2,41 @@ package com.veloraspa.app.ui.screens
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -26,23 +49,52 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.veloraspa.app.R
 import com.veloraspa.app.ui.theme.VeloraspaTheme
 import com.veloraspa.app.ui.viewmodel.AuthUiState
 import com.veloraspa.app.ui.viewmodel.AuthViewModel
 
 @Composable
+fun AdminStaffLoginRoute(
+    onSwitchToCustomer: () -> Unit,
+    onSignInAsStaff: () -> Unit,
+    onContactHrClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    authViewModel: AuthViewModel? = null
+) {
+    val uiState by authViewModel?.uiState?.collectAsState()
+        ?: remember { mutableStateOf(AuthUiState()) }
+
+    AdminStaffLoginScreen(
+        uiState = uiState,
+        onClearMessages = { authViewModel?.clearMessages() },
+        onSwitchToCustomer = onSwitchToCustomer,
+        onSignInAsStaff = { emailOrId, password ->
+            if (authViewModel == null) {
+                onSignInAsStaff()
+            } else {
+                authViewModel.loginAdminOrStaff(emailOrId, password) {
+                    onSignInAsStaff()
+                }
+            }
+        },
+        onContactHrClick = onContactHrClick,
+        modifier = modifier
+    )
+}
+
+@Composable
 fun AdminStaffLoginScreen(
-    authViewModel: AuthViewModel? = null,
+    uiState: AuthUiState = AuthUiState(),
+    onClearMessages: () -> Unit = {},
     onSwitchToCustomer: () -> Unit = {},
-    onSignInAsStaff: () -> Unit = {},
-    onContactHrClick: () -> Unit = {}
+    onSignInAsStaff: (String, String) -> Unit = { _, _ -> },
+    onContactHrClick: () -> Unit = {},
+    modifier: Modifier = Modifier
 ) {
     var employeeEmailOrId by remember { mutableStateOf("") }
     var accessPassword by remember { mutableStateOf("") }
     var passwordVisible by remember { mutableStateOf(false) }
-
-    val uiState by authViewModel?.uiState?.collectAsState()
-        ?: remember { mutableStateOf(AuthUiState()) }
 
     val colorScheme = MaterialTheme.colorScheme
     val typography = MaterialTheme.typography
@@ -58,7 +110,7 @@ fun AdminStaffLoginScreen(
     )
 
     Box(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxSize()
             .background(colorScheme.background)
             .padding(horizontal = 24.dp, vertical = 28.dp)
@@ -67,7 +119,6 @@ fun AdminStaffLoginScreen(
             modifier = Modifier.fillMaxSize(),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            // شريط التبديل العلوي: Customer (غير نشط) | Admin & Staff (نشط)
             Row(
                 modifier = Modifier
                     .fillMaxWidth(0.92f)
@@ -80,13 +131,13 @@ fun AdminStaffLoginScreen(
                         .weight(1f)
                         .fillMaxHeight()
                         .clickable {
-                            authViewModel?.clearMessages()
+                            onClearMessages()
                             onSwitchToCustomer()
                         },
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = "Customer",
+                        text = stringResource(id = R.string.role_customer),
                         style = typography.titleMedium.copy(
                             fontSize = 15.sp,
                             fontWeight = FontWeight.Bold
@@ -104,7 +155,7 @@ fun AdminStaffLoginScreen(
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = "Admin & Staff",
+                        text = stringResource(id = R.string.role_admin_staff),
                         style = typography.titleMedium.copy(
                             fontSize = 15.sp,
                             fontWeight = FontWeight.Bold
@@ -116,9 +167,8 @@ fun AdminStaffLoginScreen(
 
             Spacer(modifier = Modifier.height(64.dp))
 
-            // العنوان الرئيسي والوصف الفرعي
             Text(
-                text = "Manager &\nStaff Portal",
+                text = stringResource(id = R.string.staff_login_title),
                 style = typography.titleLarge.copy(
                     fontSize = 30.sp,
                     fontWeight = FontWeight.Bold,
@@ -131,7 +181,7 @@ fun AdminStaffLoginScreen(
             Spacer(modifier = Modifier.height(10.dp))
 
             Text(
-                text = "Authorized access only",
+                text = stringResource(id = R.string.staff_login_subtitle),
                 style = typography.bodyMedium.copy(
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Medium
@@ -142,16 +192,15 @@ fun AdminStaffLoginScreen(
 
             Spacer(modifier = Modifier.height(44.dp))
 
-            // حقل البريد الوظيفي أو الرقم الوظيفي
             OutlinedTextField(
                 value = employeeEmailOrId,
                 onValueChange = {
                     employeeEmailOrId = it
-                    authViewModel?.clearMessages()
+                    onClearMessages()
                 },
                 placeholder = {
                     Text(
-                        text = "Employee Email/ ID",
+                        text = stringResource(id = R.string.staff_email_or_id_placeholder),
                         style = typography.bodyLarge,
                         color = colorScheme.secondary
                     )
@@ -167,16 +216,15 @@ fun AdminStaffLoginScreen(
 
             Spacer(modifier = Modifier.height(18.dp))
 
-            // حقل كلمة مرور الدخول
             OutlinedTextField(
                 value = accessPassword,
                 onValueChange = {
                     accessPassword = it
-                    authViewModel?.clearMessages()
+                    onClearMessages()
                 },
                 placeholder = {
                     Text(
-                        text = "Access Password",
+                        text = stringResource(id = R.string.staff_password_placeholder),
                         style = typography.bodyLarge,
                         color = colorScheme.secondary
                     )
@@ -185,7 +233,11 @@ fun AdminStaffLoginScreen(
                 visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
                 trailingIcon = {
                     val icon = if (passwordVisible) Icons.Filled.Visibility else Icons.Filled.VisibilityOff
-                    val description = if (passwordVisible) "Hide password" else "Show password"
+                    val description = if (passwordVisible) {
+                        stringResource(id = R.string.hide_password)
+                    } else {
+                        stringResource(id = R.string.show_password)
+                    }
                     IconButton(onClick = { passwordVisible = !passwordVisible }) {
                         Icon(
                             imageVector = icon,
@@ -214,17 +266,8 @@ fun AdminStaffLoginScreen(
 
             Spacer(modifier = Modifier.height(34.dp))
 
-            // زر تسجيل الدخول كموظف/إداري
             Button(
-                onClick = {
-                    if (authViewModel == null) {
-                        onSignInAsStaff()
-                    } else {
-                        authViewModel.loginAdminOrStaff(employeeEmailOrId, accessPassword) {
-                            onSignInAsStaff()
-                        }
-                    }
-                },
+                onClick = { onSignInAsStaff(employeeEmailOrId, accessPassword) },
                 enabled = !uiState.isLoading,
                 shape = RoundedCornerShape(26.dp),
                 colors = ButtonDefaults.buttonColors(
@@ -243,7 +286,7 @@ fun AdminStaffLoginScreen(
                     )
                 } else {
                     Text(
-                        text = "Sign in as Staff",
+                        text = stringResource(id = R.string.sign_in_as_staff),
                         style = typography.titleMedium.copy(
                             fontSize = 18.sp,
                             fontWeight = FontWeight.Bold
@@ -255,7 +298,8 @@ fun AdminStaffLoginScreen(
 
             Spacer(modifier = Modifier.height(14.dp))
 
-            // رابط التواصل مع HR عند نسيان بيانات الدخول
+            val forgotPrefix = stringResource(id = R.string.forgot_staff_credentials_prefix)
+            val contactHrLabel = stringResource(id = R.string.contact_hr)
             val hrText = buildAnnotatedString {
                 withStyle(
                     style = SpanStyle(
@@ -264,7 +308,7 @@ fun AdminStaffLoginScreen(
                         fontSize = 12.sp
                     )
                 ) {
-                    append("Forgot staff credentials? ")
+                    append(forgotPrefix)
                 }
                 withStyle(
                     style = SpanStyle(
@@ -274,7 +318,7 @@ fun AdminStaffLoginScreen(
                         textDecoration = TextDecoration.Underline
                     )
                 ) {
-                    append("Contact HR")
+                    append(contactHrLabel)
                 }
             }
 

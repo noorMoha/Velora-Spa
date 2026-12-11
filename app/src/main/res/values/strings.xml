@@ -184,4 +184,38 @@
     <string name="day_thu">THU</string>
     <string name="day_fri">FRI</string>
     <string name="day_sat">SAT</string>
+    <!-- Admin & Staff Login Screen -->
+    <string name="role_customer">Customer</string>
+    <string name="role_admin_staff">Admin &amp; Staff</string>
+    <string name="staff_login_title">Manager &amp;\nStaff Portal</string>
+    <string name="staff_login_subtitle">Authorized access only</string>
+    <string name="staff_email_or_id_placeholder">Employee Email/ ID</string>
+    <string name="staff_password_placeholder">Access Password</string>
+    <string name="hide_password">Hide password</string>
+    <string name="show_password">Show password</string>
+    <string name="sign_in_as_staff">Sign in as Staff</string>
+    <string name="staff_loading_cd">Signing in as staff</string>
+    <string name="forgot_staff_credentials_prefix">Forgot staff credentials? </string>
+    <string name="contact_hr">Contact HR</string>
+
+    <!-- Splash Screen -->
+    <string name="app_brand_name">Velora Spa</string>
+    <string name="splash_subtitle">Your sanctuary of peace\nand wellness.</string>
+    <string name="splash_get_started">Get Started</string>
+    <string name="splash_already_have_account">Already have an account? </string>
+    <string name="splash_log_in">Log in</string>
+
+    <!-- Login Screen -->
+    <string name="login_welcome_title">Welcome Back!</string>
+    <string name="login_role_customer">customer</string>
+    <string name="login_role_separator">|</string>
+    <string name="login_role_admin_staff">Admin &amp; Staff</string>
+    <string name="login_email_placeholder">Email Address</string>
+    <string name="login_password_placeholder">Password</string>
+    <string name="login_forget_password">Forget password?</string>
+    <string name="login_button_text">Login</string>
+    <string name="login_loading_cd">Logging in</string>
+    <string name="login_no_account_prefix">Don\'t have an account? </string>
+    <string name="login_sign_up">Sign Up</string>
+    <string name="login_admin_portal_access">Admin Portal Access</string>
 </resources>
