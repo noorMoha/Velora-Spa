@@ -8,8 +8,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import com.veloraspa.app.ui.screens.AdminDashboardRoute
-import com.veloraspa.app.ui.screens.HomeRoute
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
@@ -27,40 +25,36 @@ import com.veloraspa.app.data.repository.BookingRepository
 import com.veloraspa.app.data.repository.FavoriteRepository
 import com.veloraspa.app.data.repository.ServiceRepository
 import com.veloraspa.app.data.repository.SpecialistRepository
-import com.veloraspa.app.ui.screens.AdminDashboardScreen
+import com.veloraspa.app.ui.screens.AdminDashboardRoute
 import com.veloraspa.app.ui.screens.AdminStaffLoginScreen
 import com.veloraspa.app.ui.screens.AllAppointmentsRoute
 import com.veloraspa.app.ui.screens.AppointmentConfirmedScreen
-import com.veloraspa.app.ui.screens.BookAppointmentScreen
-import com.veloraspa.app.ui.screens.BrowseServicesScreen
+import com.veloraspa.app.ui.screens.BookAppointmentRoute
+import com.veloraspa.app.ui.screens.BrowseServicesRoute
 import com.veloraspa.app.ui.screens.EditAddServiceRoute
 import com.veloraspa.app.ui.screens.FavoritesRoute
-import com.veloraspa.app.ui.screens.HomeScreen
+import com.veloraspa.app.ui.screens.HomeRoute
+import com.veloraspa.app.ui.screens.LoginRole
 import com.veloraspa.app.ui.screens.LoginScreen
 import com.veloraspa.app.ui.screens.ManageBookingsRoute
-import com.veloraspa.app.ui.screens.ManageServicesScreen
+import com.veloraspa.app.ui.screens.ManageServicesRoute
 import com.veloraspa.app.ui.screens.OurSpecialistsRoute
 import com.veloraspa.app.ui.screens.ProfileScreen
 import com.veloraspa.app.ui.screens.ServiceDetailsRoute
 import com.veloraspa.app.ui.screens.SignUpScreen
 import com.veloraspa.app.ui.screens.SplashScreen
 import com.veloraspa.app.ui.screens.StaffAndReviewsRoute
-import com.veloraspa.app.ui.screens.StaffAndReviewsScreen
-import com.veloraspa.app.ui.screens.BookAppointmentRoute
-import com.veloraspa.app.ui.screens.ProfileScreen
 import com.veloraspa.app.ui.screens.StaffProfileScreen
 import com.veloraspa.app.ui.viewmodel.AllAppointmentsViewModel
 import com.veloraspa.app.ui.viewmodel.AuthViewModel
 import com.veloraspa.app.ui.viewmodel.BookingsAndFavoritesViewModel
+import com.veloraspa.app.ui.viewmodel.BrowseServicesViewModel
 import com.veloraspa.app.ui.viewmodel.EditAddServiceViewModel
+import com.veloraspa.app.ui.viewmodel.ManageServicesViewModel
 import com.veloraspa.app.ui.viewmodel.ServiceDetailsViewModel
 import com.veloraspa.app.util.ObserveSystemBroadcasts
 import com.veloraspa.app.util.SpaNotificationHelper
 
-import com.veloraspa.app.ui.screens.BrowseServicesRoute
-import com.veloraspa.app.ui.screens.ManageServicesRoute
-import com.veloraspa.app.ui.viewmodel.BrowseServicesViewModel
-import com.veloraspa.app.ui.viewmodel.ManageServicesViewModel
 sealed class Screen(val route: String) {
     object Splash : Screen("splash")
     object Login : Screen("login")
@@ -189,8 +183,16 @@ fun AppNavigation(
         composable(Screen.Login.route) {
             LoginScreen(
                 authViewModel = authViewModel,
-                onLoginSuccess = {
-                    navController.navigate(Screen.Home.route) {
+                onLoginSuccess = { loginRole ->
+                    val userRole = authViewModel.uiState.value.currentUser?.role.orEmpty()
+                    val isAdminOrStaff = loginRole == LoginRole.ADMIN_STAFF ||
+                            (userRole.isNotBlank() && !userRole.equals("customer", ignoreCase = true))
+                    val targetRoute = if (isAdminOrStaff) {
+                        Screen.AdminDashboard.route
+                    } else {
+                        Screen.Home.route
+                    }
+                    navController.navigate(targetRoute) {
                         popUpTo(Screen.Splash.route) { inclusive = true }
                     }
                 },
@@ -281,7 +283,7 @@ fun AppNavigation(
                     navController.popBackStack()
                 },
                 onBookClick = { _ ->
-                    navController.navigate(Screen.BookAppointment.route)
+                    navController.navigate(Screen.OurSpecialists.route)
                 }
             )
         }
@@ -302,7 +304,7 @@ fun AppNavigation(
                     navController.popBackStack()
                 },
                 onBookClick = { _ ->
-                    navController.navigate(Screen.BookAppointment.route)
+                    navController.navigate(Screen.OurSpecialists.route)
                 }
             )
         }
@@ -469,8 +471,7 @@ fun AppNavigation(
                 onNavigateToAllAppointments = { navController.navigate(Screen.AllAppointments.route) },
                 onNavigateToSpecialists = { navController.navigate(Screen.StaffAndReviews.route) },
                 onNavigateToConsumer = { navController.navigate(Screen.Home.route) },
-                onNavigateToStaffProfile = { navController.navigate(Screen.StaffProfile.route) },
-
+                onNavigateToStaffProfile = { navController.navigate(Screen.StaffProfile.route) }
             )
         }
 

@@ -21,6 +21,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.veloraspa.app.ui.theme.VeloraspaTheme
+import com.veloraspa.app.ui.viewmodel.AuthUiState
 import com.veloraspa.app.ui.viewmodel.AuthViewModel
 
 enum class LoginRole {
@@ -42,7 +43,7 @@ fun LoginScreen(
     var passwordVisible by remember { mutableStateOf(false) }
 
     val uiState by authViewModel?.uiState?.collectAsState()
-        ?: remember { mutableStateOf(com.veloraspa.app.ui.viewmodel.AuthUiState()) }
+        ?: remember { mutableStateOf(AuthUiState()) }
 
     val colorScheme = MaterialTheme.colorScheme
     val typography = MaterialTheme.typography
@@ -262,17 +263,18 @@ fun LoginScreen(
             // زر تسجيل الدخول
             Button(
                 onClick = {
+                    val trimmedEmail = email.trim()
                     if (authViewModel == null) {
                         onLoginSuccess(selectedRole)
                     } else {
                         when (selectedRole) {
                             LoginRole.CUSTOMER -> {
-                                authViewModel.loginCustomer(email, password) {
+                                authViewModel.loginCustomer(trimmedEmail, password) {
                                     onLoginSuccess(LoginRole.CUSTOMER)
                                 }
                             }
                             LoginRole.ADMIN_STAFF -> {
-                                authViewModel.loginAdminOrStaff(email, password) {
+                                authViewModel.loginAdminOrStaff(trimmedEmail, password) {
                                     onLoginSuccess(LoginRole.ADMIN_STAFF)
                                 }
                             }
