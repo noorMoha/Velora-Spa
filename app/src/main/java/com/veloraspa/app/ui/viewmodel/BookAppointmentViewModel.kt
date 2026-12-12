@@ -1,9 +1,13 @@
 package com.veloraspa.app.ui.viewmodel
 
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.veloraspa.app.R
 import com.veloraspa.app.data.MockDataSource
+import com.veloraspa.app.data.local.BookingEntity
+import com.veloraspa.app.data.local.BookingStatus
+import com.veloraspa.app.data.repository.BookingRepository
 import com.veloraspa.app.model.Booking
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -25,7 +29,10 @@ data class BookAppointmentUiState(
     val errorMessageResId: Int? = null
 )
 
-class BookAppointmentViewModel : ViewModel() {
+class BookAppointmentViewModel(
+    private val userId: Int = 0,
+    private val bookingRepository: BookingRepository? = null
+) : ViewModel() {
 
     private val _uiState = MutableStateFlow(BookAppointmentUiState())
     val uiState: StateFlow<BookAppointmentUiState> = _uiState.asStateFlow()
@@ -38,19 +45,36 @@ class BookAppointmentViewModel : ViewModel() {
         _uiState.update { it.copy(selectedTime = time) }
     }
 
-    fun confirmBooking(formattedDate: String) {
+    fun confirmBooking(
+        formattedDate: String,
+        serviceId: String = "1",
+        specialistId: Int = 1
+    ) {
         viewModelScope.launch {
             _uiState.update { it.copy(isSaving = true, errorMessageResId = null) }
             try {
-                delay(600)
+                delay(300)
                 val currentState = _uiState.value
+                val clientId = userId.toString()
+
+                bookingRepository?.insertBooking(
+                    BookingEntity(
+                        clientId = clientId,
+                        serviceId = serviceId,
+                        specialistId = specialistId,
+                        date = formattedDate,
+                        time = currentState.selectedTime,
+                        status = BookingStatus.CONFIRMED
+                    )
+                )
+
                 val newBooking = Booking(
                     bookingId = "B${System.currentTimeMillis().toString().takeLast(4)}",
                     serviceName = "Spa Treatment",
                     specialistName = currentState.specialistName,
                     date = formattedDate,
                     time = currentState.selectedTime,
-                    status = "Confirmed"
+                    status = BookingStatus.CONFIRMED
                 )
                 MockDataSource.bookingsList.add(newBooking)
 
@@ -75,5 +99,21 @@ class BookAppointmentViewModel : ViewModel() {
 
     fun consumeBookingConfirmedEvent() {
         _uiState.update { it.copy(bookingConfirmed = false) }
+    }
+
+    class Factory(
+        private val userId: Int,
+        private val bookingRepository: BookingRepository
+    ) : ViewModelProvider.Factory {
+        @Suppress("UNCHECKED_CAST")
+        override fun <T : ViewModel> create(modelClass: Class<T>): T {
+            if (modelClass.isAssignableFrom(BookAppointmentViewModel::class.java)) {
+                return BookAppointmentViewModel(
+                    userId = userId,
+                    bookingRepository = bookingRepository
+                ) as T
+            }
+            throw IllegalArgumentException("Unknown ViewModel class")
+        }
     }
 }

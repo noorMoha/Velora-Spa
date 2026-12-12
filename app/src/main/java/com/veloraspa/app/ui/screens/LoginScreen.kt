@@ -65,6 +65,7 @@ fun LoginRoute(
     onSignUpClick: () -> Unit,
     onAdminPortalClick: () -> Unit,
     modifier: Modifier = Modifier,
+    initialRole: LoginRole = LoginRole.CUSTOMER,
     authViewModel: AuthViewModel? = null
 ) {
     val uiState by authViewModel?.uiState?.collectAsState()
@@ -72,6 +73,7 @@ fun LoginRoute(
 
     LoginScreen(
         uiState = uiState,
+        initialRole = initialRole,
         onClearMessages = { authViewModel?.clearMessages() },
         onLoginSubmit = { role, email, password ->
             if (authViewModel == null) {
@@ -102,6 +104,7 @@ fun LoginRoute(
 @Composable
 fun LoginScreen(
     uiState: AuthUiState = AuthUiState(),
+    initialRole: LoginRole = LoginRole.CUSTOMER,
     onClearMessages: () -> Unit = {},
     onLoginSubmit: (LoginRole, String, String) -> Unit = { _, _, _ -> },
     onForgotPasswordClick: () -> Unit = {},
@@ -109,7 +112,7 @@ fun LoginScreen(
     onAdminPortalClick: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
-    var selectedRole by remember { mutableStateOf(LoginRole.CUSTOMER) }
+    var selectedRole by remember(initialRole) { mutableStateOf(initialRole) }
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var passwordVisible by remember { mutableStateOf(false) }

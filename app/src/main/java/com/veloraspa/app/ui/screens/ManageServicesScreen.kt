@@ -1,5 +1,6 @@
 package com.veloraspa.app.ui.screens
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -21,10 +23,13 @@ import androidx.compose.material.icons.outlined.CalendarToday
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.FavoriteBorder
+import androidx.compose.material.icons.outlined.PersonAddAlt
 import androidx.compose.material.icons.outlined.PersonOutline
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -39,6 +44,10 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -64,6 +73,12 @@ import com.veloraspa.app.util.SpaNotificationHelper
 private val MutedGold = Color(0xFFA68B67)
 private val TextDark = Color(0xFF3E2723)
 
+private val defaultSpecialistsList = listOf(
+    "Evelyn Vance",
+    "Sophia Chen",
+    "Elena Rostova"
+)
+
 @Composable
 fun ManageServicesRoute(
     viewModel: ManageServicesViewModel,
@@ -78,9 +93,11 @@ fun ManageServicesRoute(
 ) {
     val context = LocalContext.current
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val assignedSpecialists = remember { mutableStateMapOf<String, String>() }
 
     ManageServicesScreen(
         uiState = uiState,
+        assignedSpecialists = assignedSpecialists,
         onBackClick = onBackClick,
         onAddServiceClick = onAddServiceClick,
         onToggleServiceActive = { service, checked ->
@@ -100,6 +117,14 @@ fun ManageServicesRoute(
             )
         },
         onEditServiceClick = onEditServiceClick,
+        onAssignSpecialist = { service, specialistName ->
+            assignedSpecialists[service.id] = specialistName
+            SpaNotificationHelper.showImportantNotification(
+                context = context,
+                title = "Velora Spa • Specialist Assigned",
+                message = "$specialistName assigned to ${service.name}."
+            )
+        },
         onNavigateHome = onNavigateHome,
         onNavigateBookings = onNavigateBookings,
         onNavigateFavorites = onNavigateFavorites,
@@ -116,6 +141,9 @@ fun ManageServicesScreen(
     onToggleServiceActive: (ServiceEntity, Boolean) -> Unit,
     onDeleteService: (ServiceEntity) -> Unit,
     onEditServiceClick: (ServiceEntity) -> Unit,
+    assignedSpecialists: Map<String, String> = emptyMap(),
+    availableSpecialists: List<String> = defaultSpecialistsList,
+    onAssignSpecialist: (ServiceEntity, String) -> Unit = { _, _ -> },
     onNavigateHome: () -> Unit = {},
     onNavigateBookings: () -> Unit = {},
     onNavigateFavorites: () -> Unit = {},
@@ -313,6 +341,9 @@ fun ManageServicesScreen(
                         contentPadding = PaddingValues(bottom = 16.dp)
                     ) {
                         items(uiState.services, key = { it.id }) { service ->
+                            var specialistMenuExpanded by remember { mutableStateOf(false) }
+                            val currentSpecialist = assignedSpecialists[service.id] ?: "Assign Specialist"
+
                             Surface(
                                 shape = RoundedCornerShape(26.dp),
                                 color = CardBackground,
@@ -338,6 +369,44 @@ fun ManageServicesScreen(
                                             fontSize = 13.sp,
                                             color = TextDark
                                         )
+                                        Spacer(modifier = Modifier.height(4.dp))
+                                        Box {
+                                            Row(
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                modifier = Modifier.clickable {
+                                                    specialistMenuExpanded = true
+                                                }
+                                            ) {
+                                                Icon(
+                                                    imageVector = Icons.Outlined.PersonAddAlt,
+                                                    contentDescription = "Assign Specialist",
+                                                    tint = MutedGold,
+                                                    modifier = Modifier.size(16.dp)
+                                                )
+                                                Spacer(modifier = Modifier.width(4.dp))
+                                                Text(
+                                                    text = currentSpecialist,
+                                                    fontSize = 12.sp,
+                                                    fontWeight = FontWeight.SemiBold,
+                                                    color = SoftBrown
+                                                )
+                                            }
+
+                                            DropdownMenu(
+                                                expanded = specialistMenuExpanded,
+                                                onDismissRequest = { specialistMenuExpanded = false }
+                                            ) {
+                                                availableSpecialists.forEach { specialist ->
+                                                    DropdownMenuItem(
+                                                        text = { Text(specialist) },
+                                                        onClick = {
+                                                            specialistMenuExpanded = false
+                                                            onAssignSpecialist(service, specialist)
+                                                        }
+                                                    )
+                                                }
+                                            }
+                                        }
                                     }
 
                                     Row(

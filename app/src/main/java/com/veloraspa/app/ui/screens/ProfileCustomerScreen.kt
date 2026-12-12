@@ -1,7 +1,6 @@
 package com.veloraspa.app.ui.screens
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -20,9 +19,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontStyle
@@ -38,9 +35,6 @@ fun ProfileScreen(
     headerTitle: String = "Profile",
     userName: String = "Hawra Mughais",
     userHandle: String = "@hawra.velora",
-    nameValue: String = "Public",
-    basicDetailsValue: String = "Summary",
-    specialistValue: String = "Elena Bauufin",
     profileImageRes: Int? = null,
     onBackClick: () -> Unit = {},
     onCancelClick: () -> Unit = {},
@@ -161,37 +155,7 @@ fun ProfileScreen(
             )
         }
 
-        Spacer(modifier = Modifier.height(14.dp))
-
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            ProfileInfoRow(label = "Name", value = nameValue)
-            ProfileInfoRow(label = "Basic details", value = basicDetailsValue)
-            ProfileInfoRow(label = "Specialist", value = specialistValue)
-        }
-
         Spacer(modifier = Modifier.height(18.dp))
-
-        Canvas(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 24.dp)
-                .height(2.dp)
-        ) {
-            drawLine(
-                color = DarkBrown.copy(alpha = 0.7f),
-                start = Offset(0f, size.height / 2f),
-                end = Offset(size.width, size.height / 2f),
-                strokeWidth = 3f,
-                pathEffect = PathEffect.dashPathEffect(floatArrayOf(6f, 6f), 0f)
-            )
-        }
-
-        Spacer(modifier = Modifier.height(16.dp))
 
         Column(
             modifier = Modifier
@@ -346,32 +310,6 @@ fun ProfileScreen(
                 )
             }
         }
-    }
-}
-
-@Composable
-private fun ProfileInfoRow(
-    label: String,
-    value: String
-) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(
-            text = label,
-            fontSize = 14.sp,
-            fontWeight = FontWeight.Bold,
-            color = DarkBrown
-        )
-        Text(
-            text = value,
-            fontSize = 14.sp,
-            fontWeight = FontWeight.SemiBold,
-            color = DarkBrown,
-            textAlign = TextAlign.End
-        )
     }
 }
 

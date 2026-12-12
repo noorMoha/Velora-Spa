@@ -14,6 +14,7 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -34,6 +35,29 @@ import com.veloraspa.app.ui.theme.VeloraspaTheme
 import com.veloraspa.app.ui.viewmodel.EditAddServiceUiState
 import com.veloraspa.app.ui.viewmodel.EditAddServiceViewModel
 import com.veloraspa.app.util.SpaNotificationHelper
+
+private data class ServiceDrawableOption(
+    val label: String,
+    @DrawableRes val resId: Int
+)
+
+private val availableServiceDrawables = listOf(
+    ServiceDrawableOption("Botanical Hair", R.drawable.hair_botanical),
+    ServiceDrawableOption("Hair Gloss", R.drawable.hair_gloss),
+    ServiceDrawableOption("Rose Facial", R.drawable.facial_rose),
+    ServiceDrawableOption("HydraFacial", R.drawable.facial_hydrafacial),
+    ServiceDrawableOption("Body Scrub", R.drawable.body_scrub),
+    ServiceDrawableOption("Body Tone", R.drawable.body_tone),
+    ServiceDrawableOption("Signature Massage", R.drawable.signature_massage),
+    ServiceDrawableOption("Massage", R.drawable.massage)
+)
+
+private val availableSpecialists = listOf(
+    "Any Available Specialist",
+    "Sophia Chen",
+    "Evelyn Vance",
+    "Elena Rostova"
+)
 
 @DrawableRes
 private fun resolveEditableServiceDrawable(nameInput: String, categoryInput: String): Int {
@@ -68,6 +92,8 @@ fun EditAddServiceRoute(
 ) {
     val context = LocalContext.current
     val uiState by viewModel.uiState.collectAsState()
+    var manualImageRes by rememberSaveable { mutableStateOf<Int?>(null) }
+    var showImageDialog by remember { mutableStateOf(false) }
 
     LaunchedEffect(uiState.isSaved) {
         if (uiState.isSaved) {
@@ -83,12 +109,90 @@ fun EditAddServiceRoute(
         }
     }
 
+    if (showImageDialog) {
+        AlertDialog(
+            onDismissRequest = { showImageDialog = false },
+            title = {
+                Text(
+                    text = "Select Service Image",
+                    fontWeight = FontWeight.Bold,
+                    color = DarkBrown
+                )
+            },
+            text = {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    availableServiceDrawables.forEach { option ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(MaterialTheme.colorScheme.surfaceVariant)
+                                .clickable {
+                                    manualImageRes = option.resId
+                                    showImageDialog = false
+                                    onChangeImageClick()
+                                }
+                                .padding(8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Image(
+                                painter = painterResource(id = option.resId),
+                                contentDescription = option.label,
+                                modifier = Modifier
+                                    .size(48.dp)
+                                    .clip(RoundedCornerShape(8.dp)),
+                                contentScale = ContentScale.Crop
+                            )
+                            Spacer(modifier = Modifier.width(12.dp))
+                            Text(
+                                text = option.label,
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = DarkBrown
+                            )
+                        }
+                    }
+
+                    if (manualImageRes != null) {
+                        TextButton(
+                            onClick = {
+                                manualImageRes = null
+                                showImageDialog = false
+                            },
+                            modifier = Modifier.align(Alignment.End)
+                        ) {
+                            Text(
+                                text = "Reset to Auto (Category)",
+                                color = SoftBrown
+                            )
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showImageDialog = false }) {
+                    Text(
+                        text = "Close",
+                        color = DarkBrown,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
+        )
+    }
+
     EditAddServiceScreen(
         uiState = uiState,
+        selectedImageRes = manualImageRes,
         onBackClick = onBackClick,
         onSaveClick = viewModel::saveService,
         onPreviewClick = { onPreviewClick(uiState.serviceId) },
-        onChangeImageClick = onChangeImageClick,
+        onChangeImageClick = { showImageDialog = true },
         onNameChange = viewModel::onNameChange,
         onPriceChange = viewModel::onPriceChange,
         onDurationChange = viewModel::onDurationChange,
@@ -103,6 +207,7 @@ fun EditAddServiceRoute(
 @Composable
 fun EditAddServiceScreen(
     uiState: EditAddServiceUiState,
+    @DrawableRes selectedImageRes: Int? = null,
     onBackClick: () -> Unit = {},
     onSaveClick: () -> Unit = {},
     onPreviewClick: () -> Unit = {},
@@ -130,10 +235,11 @@ fun EditAddServiceScreen(
             return@Surface
         }
 
-        val serviceImageRes = resolveEditableServiceDrawable(
+        val serviceImageRes = selectedImageRes ?: resolveEditableServiceDrawable(
             nameInput = uiState.name,
             categoryInput = uiState.category
         )
+        var specialistExpanded by remember { mutableStateOf(false) }
 
         Column(
             modifier = Modifier
@@ -354,29 +460,49 @@ fun EditAddServiceScreen(
                     color = MaterialTheme.colorScheme.onBackground,
                     modifier = Modifier.padding(bottom = 4.dp)
                 )
-                OutlinedTextField(
-                    value = uiState.selectedSpecialist,
-                    onValueChange = onSpecialistChange,
-                    readOnly = true,
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(16.dp),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
-                        unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
-                        focusedBorderColor = MaterialTheme.colorScheme.secondary,
-                        unfocusedBorderColor = MaterialTheme.colorScheme.secondary
-                    ),
-                    trailingIcon = {
-                        Icon(
-                            imageVector = Icons.Default.ArrowDropDown,
-                            contentDescription = stringResource(R.string.dropdown_icon_desc),
-                            tint = MaterialTheme.colorScheme.onBackground
+                Box(modifier = Modifier.fillMaxWidth()) {
+                    OutlinedTextField(
+                        value = uiState.selectedSpecialist.ifBlank { availableSpecialists.first() },
+                        onValueChange = {},
+                        readOnly = true,
+                        enabled = false,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { specialistExpanded = true },
+                        shape = RoundedCornerShape(16.dp),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            disabledContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+                            disabledTextColor = MaterialTheme.colorScheme.onBackground,
+                            disabledBorderColor = MaterialTheme.colorScheme.secondary,
+                            disabledTrailingIconColor = MaterialTheme.colorScheme.onBackground
+                        ),
+                        trailingIcon = {
+                            Icon(
+                                imageVector = Icons.Default.ArrowDropDown,
+                                contentDescription = stringResource(R.string.dropdown_icon_desc),
+                                tint = MaterialTheme.colorScheme.onBackground
+                            )
+                        },
+                        textStyle = MaterialTheme.typography.bodyMedium.copy(
+                            color = MaterialTheme.colorScheme.onBackground
                         )
-                    },
-                    textStyle = MaterialTheme.typography.bodyMedium.copy(
-                        color = MaterialTheme.colorScheme.onBackground
                     )
-                )
+
+                    DropdownMenu(
+                        expanded = specialistExpanded,
+                        onDismissRequest = { specialistExpanded = false }
+                    ) {
+                        availableSpecialists.forEach { specialist ->
+                            DropdownMenuItem(
+                                text = { Text(specialist) },
+                                onClick = {
+                                    onSpecialistChange(specialist)
+                                    specialistExpanded = false
+                                }
+                            )
+                        }
+                    }
+                }
             }
 
             if (uiState.errorMessage != null) {

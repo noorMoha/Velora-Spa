@@ -27,6 +27,7 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.filled.CalendarToday
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Schedule
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -34,15 +35,20 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -77,9 +83,11 @@ fun ManageBookingsRoute(
 ) {
     val context = LocalContext.current
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val rescheduledOverrides = remember { mutableStateMapOf<Int, Pair<String, String>>() }
 
     ManageBookingsScreen(
         uiState = uiState,
+        rescheduledOverrides = rescheduledOverrides,
         onBackClick = onBackClick,
         onTabSelected = viewModel::onBookingsTabSelected,
         onCancelClick = { booking ->
@@ -91,6 +99,14 @@ fun ManageBookingsRoute(
             )
         },
         onRescheduleClick = onRescheduleClick,
+        onConfirmReschedule = { booking, newDate, newTime ->
+            rescheduledOverrides[booking.id] = newDate to newTime
+            SpaNotificationHelper.showImportantNotification(
+                context = context,
+                title = "Velora Spa • Booking Rescheduled",
+                message = "Updated to $newDate at $newTime."
+            )
+        },
         onMessageShown = viewModel::onMessageShown
     )
 }
@@ -98,21 +114,88 @@ fun ManageBookingsRoute(
 @Composable
 fun ManageBookingsScreen(
     uiState: BookingsAndFavoritesUiState,
+    rescheduledOverrides: Map<Int, Pair<String, String>> = emptyMap(),
     onBackClick: () -> Unit = {},
     onTabSelected: (BookingsTab) -> Unit = {},
     onCancelClick: (BookingItemUi) -> Unit = {},
     onRescheduleClick: (BookingItemUi) -> Unit = {},
+    onConfirmReschedule: (BookingItemUi, String, String) -> Unit = { _, _, _ -> },
     onMessageShown: () -> Unit = {}
 ) {
-    val context = LocalContext.current
+    val resources = LocalContext.current.resources
     val snackbarHostState = remember { SnackbarHostState() }
+    var bookingToReschedule by remember { mutableStateOf<BookingItemUi?>(null) }
 
     LaunchedEffect(uiState.messageRes) {
         val messageRes = uiState.messageRes
         if (messageRes != null) {
-            snackbarHostState.showSnackbar(context.getString(messageRes))
+            snackbarHostState.showSnackbar(resources.getString(messageRes))
             onMessageShown()
         }
+    }
+
+    bookingToReschedule?.let { targetBooking ->
+        val currentOverride = rescheduledOverrides[targetBooking.id]
+        var dateInput by remember(targetBooking.id) {
+            mutableStateOf(currentOverride?.first ?: targetBooking.date)
+        }
+        var timeInput by remember(targetBooking.id) {
+            mutableStateOf(currentOverride?.second ?: targetBooking.time)
+        }
+
+        AlertDialog(
+            onDismissRequest = { bookingToReschedule = null },
+            title = {
+                Text(
+                    text = "Reschedule Booking",
+                    fontWeight = FontWeight.Bold,
+                    color = DarkBrown
+                )
+            },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    OutlinedTextField(
+                        value = dateInput,
+                        onValueChange = { dateInput = it },
+                        label = { Text("Date (YYYY-MM-DD)") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    OutlinedTextField(
+                        value = timeInput,
+                        onValueChange = { timeInput = it },
+                        label = { Text("Time") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        val updatedDate = dateInput.trim().ifBlank { targetBooking.date }
+                        val updatedTime = timeInput.trim().ifBlank { targetBooking.time }
+                        onConfirmReschedule(targetBooking, updatedDate, updatedTime)
+                        onRescheduleClick(targetBooking)
+                        bookingToReschedule = null
+                    }
+                ) {
+                    Text(
+                        text = "Save",
+                        color = DarkBrown,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { bookingToReschedule = null }) {
+                    Text(
+                        text = stringResource(R.string.cancel_button),
+                        color = SoftBrown
+                    )
+                }
+            }
+        )
     }
 
     Scaffold(
@@ -197,11 +280,21 @@ fun ManageBookingsScreen(
                         verticalArrangement = Arrangement.spacedBy(16.dp)
                     ) {
                         items(uiState.visibleBookings, key = { it.id }) { booking ->
+                            val overridePair = rescheduledOverrides[booking.id]
+                            val displayBooking = if (overridePair != null) {
+                                booking.copy(
+                                    date = overridePair.first,
+                                    time = overridePair.second
+                                )
+                            } else {
+                                booking
+                            }
+
                             BookingItemCard(
-                                booking = booking,
+                                booking = displayBooking,
                                 isUpcoming = uiState.selectedBookingsTab == BookingsTab.UPCOMING,
-                                onCancelClick = { onCancelClick(booking) },
-                                onRescheduleClick = { onRescheduleClick(booking) }
+                                onCancelClick = { onCancelClick(displayBooking) },
+                                onRescheduleClick = { bookingToReschedule = displayBooking }
                             )
                         }
                     }

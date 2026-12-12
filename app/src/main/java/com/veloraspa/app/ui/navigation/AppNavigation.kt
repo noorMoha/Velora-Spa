@@ -47,6 +47,7 @@ import com.veloraspa.app.ui.screens.StaffAndReviewsRoute
 import com.veloraspa.app.ui.screens.StaffProfileScreen
 import com.veloraspa.app.ui.viewmodel.AllAppointmentsViewModel
 import com.veloraspa.app.ui.viewmodel.AuthViewModel
+import com.veloraspa.app.ui.viewmodel.BookAppointmentViewModel
 import com.veloraspa.app.ui.viewmodel.BookingsAndFavoritesViewModel
 import com.veloraspa.app.ui.viewmodel.BrowseServicesViewModel
 import com.veloraspa.app.ui.viewmodel.EditAddServiceViewModel
@@ -96,12 +97,13 @@ fun AppNavigation(
     val currentUserId = authState.currentUser?.id ?: 0
 
     var isInitialNetworkEvent by remember { mutableStateOf(true) }
+    var confirmedBookingDate by remember { mutableStateOf("Dec 2023") }
+    var confirmedBookingTime by remember { mutableStateOf("12:30PM") }
+    var confirmedBookingSpecialist by remember { mutableStateOf("Sophia Chen") }
 
     val performLogout: () -> Unit = {
-        val userRole = authViewModel.uiState.value.currentUser?.role.orEmpty()
-        val isStaff = userRole.isNotBlank() && !userRole.equals("customer", ignoreCase = true)
-        val logoutTarget = if (isStaff) Screen.AdminStaffLogin.route else Screen.Login.route
-        navController.navigate(logoutTarget) {
+        authViewModel.clearMessages()
+        navController.navigate(Screen.Login.route) {
             popUpTo(0) { inclusive = true }
             launchSingleTop = true
         }
@@ -239,7 +241,10 @@ fun AppNavigation(
             AdminStaffLoginRoute(
                 authViewModel = authViewModel,
                 onSwitchToCustomer = {
-                    navController.popBackStack()
+                    navController.navigate(Screen.Login.route) {
+                        popUpTo(Screen.AdminStaffLogin.route) { inclusive = true }
+                        launchSingleTop = true
+                    }
                 },
                 onSignInAsStaff = {
                     navController.navigate(Screen.AdminDashboard.route) {
@@ -536,11 +541,22 @@ fun AppNavigation(
         }
 
         composable(Screen.BookAppointment.route) {
+            val bookAppointmentViewModel: BookAppointmentViewModel = viewModel(
+                key = "book_appointment_$currentUserId",
+                factory = BookAppointmentViewModel.Factory(
+                    userId = currentUserId,
+                    bookingRepository = bookingRepository
+                )
+            )
             BookAppointmentRoute(
+                viewModel = bookAppointmentViewModel,
                 onBackClick = {
                     navController.popBackStack()
                 },
-                onBookingConfirmed = { _, _, _ ->
+                onBookingConfirmed = { date, time, specialist ->
+                    if (date.isNotBlank()) confirmedBookingDate = date
+                    if (time.isNotBlank()) confirmedBookingTime = time
+                    if (specialist.isNotBlank()) confirmedBookingSpecialist = specialist
                     navController.navigate(Screen.AppointmentConfirmed.route)
                 }
             )
@@ -548,6 +564,9 @@ fun AppNavigation(
 
         composable(Screen.AppointmentConfirmed.route) {
             AppointmentConfirmedScreen(
+                dateText = confirmedBookingDate,
+                timeText = confirmedBookingTime,
+                specialistName = confirmedBookingSpecialist,
                 onGoMyBookingClick = {
                     navController.navigate(Screen.ManageBookings.route) {
                         popUpTo(Screen.BookAppointment.route) { inclusive = true }
@@ -557,7 +576,18 @@ fun AppNavigation(
         }
 
         composable(Screen.ProfileCustomer.route) {
+            val currentUser = authState.currentUser
+            val displayHandle = currentUser?.email?.takeIf { it.isNotBlank() } ?: "@customer.velora"
+            val displayName = currentUser?.email
+                ?.substringBefore("@")
+                ?.replace(".", " ")
+                ?.replaceFirstChar { it.uppercase() }
+                ?.takeIf { it.isNotBlank() }
+                ?: "Customer"
+
             ProfileScreen(
+                userName = displayName,
+                userHandle = displayHandle,
                 onBackClick = {
                     navController.popBackStack()
                 },

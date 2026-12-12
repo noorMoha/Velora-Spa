@@ -10,7 +10,6 @@ import com.veloraspa.app.data.local.Favorite
 import com.veloraspa.app.data.local.ServiceEntity
 import com.veloraspa.app.data.local.Specialist
 import com.veloraspa.app.data.repository.BookingRepository
-import com.veloraspa.app.data.repository.DemoDataSeeder
 import com.veloraspa.app.data.repository.FavoriteRepository
 import com.veloraspa.app.data.repository.ServiceRepository
 import com.veloraspa.app.data.repository.SpecialistRepository
@@ -64,9 +63,6 @@ class BookingsAndFavoritesViewModel(
 
     init {
         viewModelScope.launch {
-            DemoDataSeeder(
-                bookingRepository, favoriteRepository, serviceRepository, specialistRepository
-            ).seedForClientIfEmpty(userId)
             observeData()
         }
     }

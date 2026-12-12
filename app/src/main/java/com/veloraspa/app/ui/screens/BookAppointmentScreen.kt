@@ -80,7 +80,7 @@ private val SpecialistCardSurface = Color(0xFFC5A379)
 
 private data class CalendarMonthState(
     val year: Int,
-    val month: Int // 0..11 (Calendar.JANUARY .. Calendar.DECEMBER)
+    val month: Int
 ) {
     fun previousMonth(): CalendarMonthState {
         return if (month == Calendar.JANUARY) {
@@ -178,8 +178,7 @@ fun BookAppointmentRoute(
         onTimeSelected = viewModel::onTimeSelected,
         onConfirmBookingClick = { formattedDate ->
             viewModel.confirmBooking(formattedDate)
-        },
-        onBookingConfirmed = onBookingConfirmed
+        }
     )
 }
 
@@ -190,7 +189,6 @@ fun BookAppointmentScreen(
     onDaySelected: (Int) -> Unit = {},
     onTimeSelected: (String) -> Unit = {},
     onConfirmBookingClick: (formattedDate: String) -> Unit = {},
-    onBookingConfirmed: (date: String, time: String, specialist: String) -> Unit = { _, _, _ -> },
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -357,7 +355,6 @@ fun BookAppointmentScreen(
                         message = "Appointment with ${uiState.specialistName} on $formattedSelectedDate at ${uiState.selectedTime}."
                     )
                     onConfirmBookingClick(formattedSelectedDate)
-                    onBookingConfirmed(formattedSelectedDate, uiState.selectedTime, uiState.specialistName)
                 },
                 enabled = !uiState.isSaving,
                 modifier = Modifier
