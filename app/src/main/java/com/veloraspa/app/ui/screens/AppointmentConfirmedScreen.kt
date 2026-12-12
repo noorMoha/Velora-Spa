@@ -50,7 +50,6 @@ fun AppointmentConfirmedScreen(
             modifier = Modifier.fillMaxWidth(),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            // دائرة علامة الصح
             Box(
                 modifier = Modifier
                     .size(116.dp)
