@@ -184,6 +184,7 @@
     <string name="day_thu">THU</string>
     <string name="day_fri">FRI</string>
     <string name="day_sat">SAT</string>
+
     <!-- Admin & Staff Login Screen -->
     <string name="role_customer">Customer</string>
     <string name="role_admin_staff">Admin &amp; Staff</string>
@@ -218,4 +219,7 @@
     <string name="login_no_account_prefix">Don\'t have an account? </string>
     <string name="login_sign_up">Sign Up</string>
     <string name="login_admin_portal_access">Admin Portal Access</string>
+
+    <!-- Profile & Session -->
+    <string name="logout_button">Log Out</string>
 </resources>

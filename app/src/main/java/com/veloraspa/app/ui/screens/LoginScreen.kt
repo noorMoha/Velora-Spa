@@ -317,7 +317,7 @@ fun LoginScreen(
             Spacer(modifier = Modifier.height(22.dp))
 
             Button(
-                onClick = { onLoginSubmit(selectedRole, email, password) },
+                onClick = { onLoginSubmit(selectedRole, email.trim(), password) },
                 enabled = !uiState.isLoading,
                 shape = RoundedCornerShape(26.dp),
                 colors = ButtonDefaults.buttonColors(

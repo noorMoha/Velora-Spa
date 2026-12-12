@@ -183,12 +183,16 @@ fun AppNavigation(
         composable(Screen.Login.route) {
             LoginRoute(
                 authViewModel = authViewModel,
-                onLoginSuccess = { role ->
-                    val destination = when (role) {
-                        LoginRole.CUSTOMER -> Screen.Home.route
-                        LoginRole.ADMIN_STAFF -> Screen.AdminDashboard.route
+                onLoginSuccess = { loginRole ->
+                    val userRole = authViewModel.uiState.value.currentUser?.role.orEmpty()
+                    val isAdminOrStaff = loginRole == LoginRole.ADMIN_STAFF ||
+                            (userRole.isNotBlank() && !userRole.equals("customer", ignoreCase = true))
+                    val targetRoute = if (isAdminOrStaff) {
+                        Screen.AdminDashboard.route
+                    } else {
+                        Screen.Home.route
                     }
-                    navController.navigate(destination) {
+                    navController.navigate(targetRoute) {
                         popUpTo(Screen.Splash.route) { inclusive = true }
                     }
                 },
@@ -279,7 +283,7 @@ fun AppNavigation(
                     navController.popBackStack()
                 },
                 onBookClick = { _ ->
-                    navController.navigate(Screen.BookAppointment.route)
+                    navController.navigate(Screen.OurSpecialists.route)
                 }
             )
         }
@@ -300,7 +304,7 @@ fun AppNavigation(
                     navController.popBackStack()
                 },
                 onBookClick = { _ ->
-                    navController.navigate(Screen.BookAppointment.route)
+                    navController.navigate(Screen.OurSpecialists.route)
                 }
             )
         }
