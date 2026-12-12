@@ -1,11 +1,12 @@
 package com.veloraspa.app.ui.screens
 
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material3.*
@@ -19,14 +20,41 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.veloraspa.app.R
 import com.veloraspa.app.data.local.ServiceEntity
+import com.veloraspa.app.ui.theme.DarkBrown
+import com.veloraspa.app.ui.theme.SoftBrown
 import com.veloraspa.app.ui.theme.VeloraspaTheme
 import com.veloraspa.app.ui.viewmodel.ServiceDetailsUiState
 import com.veloraspa.app.ui.viewmodel.ServiceDetailsViewModel
+
+@DrawableRes
+private fun resolveServiceDetailDrawable(service: ServiceEntity): Int {
+    val name = service.name.lowercase()
+    val category = service.category.lowercase()
+
+    return when {
+        "hydrafacial" in name -> R.drawable.facial_hydrafacial
+        "rose" in name -> R.drawable.facial_rose
+        "facial" in category || "facial" in name -> R.drawable.facial_rose
+
+        "botanical" in name -> R.drawable.hair_botanical
+        "gloss" in name || "silk" in name || "scalp" in name -> R.drawable.hair_gloss
+        "hair" in category || "hair" in name -> R.drawable.hair_botanical
+
+        "bamboo" in name || "scrub" in name -> R.drawable.body_scrub
+        "tone" in name -> R.drawable.body_tone
+        "body" in category || "body" in name -> R.drawable.body_tone
+
+        "signature" in name -> R.drawable.signature_massage
+        else -> R.drawable.massage
+    }
+}
 
 @Composable
 fun ServiceDetailsRoute(
@@ -69,6 +97,7 @@ fun ServiceDetailsScreen(
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
+                        .statusBarsPadding()
                         .padding(24.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center
@@ -87,40 +116,45 @@ fun ServiceDetailsScreen(
 
             else -> {
                 val service = uiState.service
+                val detailImageRes = resolveServiceDetailDrawable(service)
+
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(16.dp),
+                        .statusBarsPadding()
+                        .padding(horizontal = 20.dp, vertical = 18.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    Row(
+                    Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(top = 8.dp, bottom = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                            .padding(top = 8.dp, bottom = 10.dp)
                     ) {
                         IconButton(
                             onClick = onBackClick,
-                            modifier = Modifier.size(48.dp)
+                            modifier = Modifier
+                                .minimumInteractiveComponentSize()
+                                .align(Alignment.CenterStart)
                         ) {
                             Icon(
-                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
                                 contentDescription = stringResource(R.string.back_button_desc),
-                                tint = MaterialTheme.colorScheme.onBackground
+                                tint = DarkBrown,
+                                modifier = Modifier.size(22.dp)
                             )
                         }
 
-                        Spacer(modifier = Modifier.width(48.dp))
-
                         Text(
                             text = stringResource(R.string.service_details_title),
-                            style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onBackground
+                            fontSize = 18.sp,
+                            fontStyle = FontStyle.Normal,
+                            fontWeight = FontWeight.Medium,
+                            color = SoftBrown,
+                            modifier = Modifier.align(Alignment.Center)
                         )
                     }
 
-                    Spacer(modifier = Modifier.height(12.dp))
+                    Spacer(modifier = Modifier.height(8.dp))
 
                     Box(
                         modifier = Modifier
@@ -131,8 +165,8 @@ fun ServiceDetailsScreen(
                         contentAlignment = Alignment.Center
                     ) {
                         Image(
-                            painter = painterResource(id = R.drawable.massage),
-                            contentDescription = stringResource(R.string.service_image_desc),
+                            painter = painterResource(id = detailImageRes),
+                            contentDescription = service.name,
                             modifier = Modifier.fillMaxSize(),
                             contentScale = ContentScale.Crop
                         )

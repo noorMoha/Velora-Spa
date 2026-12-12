@@ -5,6 +5,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,13 +17,16 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ChevronLeft
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Button
@@ -30,24 +34,26 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
@@ -64,10 +70,71 @@ import com.veloraspa.app.ui.theme.VeloraspaTheme
 import com.veloraspa.app.ui.viewmodel.BookAppointmentUiState
 import com.veloraspa.app.ui.viewmodel.BookAppointmentViewModel
 import com.veloraspa.app.util.SpaNotificationHelper
+import java.text.DateFormatSymbols
+import java.util.Calendar
+import java.util.Locale
 
 private val CalendarAccentSurface = Color(0xFFF3B8BE)
 private val UnselectedSlotSurface = Color(0xFFF3D4D8)
 private val SpecialistCardSurface = Color(0xFFC5A379)
+
+private data class CalendarMonthState(
+    val year: Int,
+    val month: Int // 0..11 (Calendar.JANUARY .. Calendar.DECEMBER)
+) {
+    fun previousMonth(): CalendarMonthState {
+        return if (month == Calendar.JANUARY) {
+            CalendarMonthState(year = year - 1, month = Calendar.DECEMBER)
+        } else {
+            CalendarMonthState(year = year, month = month - 1)
+        }
+    }
+
+    fun nextMonth(): CalendarMonthState {
+        return if (month == Calendar.DECEMBER) {
+            CalendarMonthState(year = year + 1, month = Calendar.JANUARY)
+        } else {
+            CalendarMonthState(year = year, month = month + 1)
+        }
+    }
+
+    fun daysInMonth(): Int {
+        val cal = Calendar.getInstance(Locale.ENGLISH).apply {
+            set(Calendar.YEAR, year)
+            set(Calendar.MONTH, month)
+            set(Calendar.DAY_OF_MONTH, 1)
+        }
+        return cal.getActualMaximum(Calendar.DAY_OF_MONTH)
+    }
+
+    fun leadingBlanksSunFirst(): Int {
+        val cal = Calendar.getInstance(Locale.ENGLISH).apply {
+            set(Calendar.YEAR, year)
+            set(Calendar.MONTH, month)
+            set(Calendar.DAY_OF_MONTH, 1)
+        }
+        return when (cal.get(Calendar.DAY_OF_WEEK)) {
+            Calendar.SUNDAY -> 0
+            Calendar.MONDAY -> 1
+            Calendar.TUESDAY -> 2
+            Calendar.WEDNESDAY -> 3
+            Calendar.THURSDAY -> 4
+            Calendar.FRIDAY -> 5
+            Calendar.SATURDAY -> 6
+            else -> 0
+        }
+    }
+
+    fun fullMonthUpperEnglish(): String {
+        val symbols = DateFormatSymbols(Locale.ENGLISH)
+        return symbols.months.getOrElse(month) { "" }.uppercase(Locale.ENGLISH)
+    }
+
+    fun shortMonthEnglish(): String {
+        val symbols = DateFormatSymbols(Locale.ENGLISH)
+        return symbols.shortMonths.getOrElse(month) { "" }
+    }
+}
 
 @Composable
 fun BookAppointmentRoute(
@@ -116,7 +183,6 @@ fun BookAppointmentRoute(
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun BookAppointmentScreen(
     uiState: BookAppointmentUiState = BookAppointmentUiState(),
@@ -129,8 +195,29 @@ fun BookAppointmentScreen(
 ) {
     val context = LocalContext.current
     val scrollState = rememberScrollState()
-    val leadingBlanks = 2
-    val daysInMonth = (1..31).toList()
+
+    val initialMonthState = remember {
+        val now = Calendar.getInstance(Locale.ENGLISH)
+        CalendarMonthState(
+            year = now.get(Calendar.YEAR),
+            month = now.get(Calendar.MONTH)
+        )
+    }
+    var currentMonthState by remember { mutableStateOf(initialMonthState) }
+
+    val maxDayInMonth = currentMonthState.daysInMonth()
+    val safeSelectedDay = uiState.selectedDay.coerceIn(1, maxDayInMonth)
+    LaunchedEffect(currentMonthState, maxDayInMonth, uiState.selectedDay) {
+        if (uiState.selectedDay != safeSelectedDay) {
+            onDaySelected(safeSelectedDay)
+        }
+    }
+
+    val leadingBlanks = currentMonthState.leadingBlanksSunFirst()
+    val daysInMonth = (1..maxDayInMonth).toList()
+
+    val monthTitle = currentMonthState.fullMonthUpperEnglish()
+    val yearTitle = currentMonthState.year.toString()
 
     val timeSlots = listOf(
         stringResource(R.string.slot_10_00_am),
@@ -141,54 +228,46 @@ fun BookAppointmentScreen(
         stringResource(R.string.slot_5_00_pm)
     )
 
-    val formattedSelectedDate = stringResource(
-        R.string.book_appointment_date_format,
-        uiState.selectedDay
-    )
+    val formattedSelectedDate = "${currentMonthState.shortMonthEnglish()} $safeSelectedDay, ${currentMonthState.year}"
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
         topBar = {
-            TopAppBar(
-                title = {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(end = 16.dp)
-                            .clip(RoundedCornerShape(50))
-                            .background(CardBackground)
-                            .padding(horizontal = 10.dp, vertical = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(32.dp)
-                                .clip(CircleShape)
-                                .background(SoftBrown.copy(alpha = 0.45f))
-                                .clickable { onBackClick() },
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.ChevronLeft,
-                                contentDescription = stringResource(R.string.book_appointment_cd_back),
-                                tint = DarkBrown,
-                                modifier = Modifier.size(22.dp)
-                            )
-                        }
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(PinkBackground)
+                    .statusBarsPadding()
+                    .padding(horizontal = 20.dp, vertical = 14.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .minimumInteractiveComponentSize()
+                        .align(Alignment.CenterStart)
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null,
+                            onClick = onBackClick
+                        ),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                        contentDescription = stringResource(R.string.book_appointment_cd_back),
+                        tint = DarkBrown,
+                        modifier = Modifier.size(22.dp)
+                    )
+                }
 
-                        Spacer(modifier = Modifier.width(12.dp))
-
-                        Text(
-                            text = stringResource(R.string.book_appointment_title),
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = DarkBrown,
-                            fontSize = 18.sp
-                        )
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = PinkBackground)
-            )
+                Text(
+                    text = stringResource(R.string.book_appointment_title),
+                    fontSize = 18.sp,
+                    fontStyle = FontStyle.Normal,
+                    fontWeight = FontWeight.Medium,
+                    color = SoftBrown,
+                    modifier = Modifier.align(Alignment.Center)
+                )
+            }
         },
         containerColor = PinkBackground
     ) { innerPadding ->
@@ -201,12 +280,14 @@ fun BookAppointmentScreen(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             AppointmentCalendarCard(
-                yearText = stringResource(R.string.book_appointment_year),
-                monthText = stringResource(R.string.book_appointment_month),
+                yearText = yearTitle,
+                monthText = monthTitle,
                 leadingBlanks = leadingBlanks,
                 days = daysInMonth,
-                selectedDay = uiState.selectedDay,
-                onSelectDay = onDaySelected
+                selectedDay = safeSelectedDay,
+                onSelectDay = onDaySelected,
+                onPreviousMonth = { currentMonthState = currentMonthState.previousMonth() },
+                onNextMonth = { currentMonthState = currentMonthState.nextMonth() }
             )
 
             Spacer(modifier = Modifier.height(16.dp))
@@ -217,10 +298,9 @@ fun BookAppointmentScreen(
             ) {
                 Text(
                     text = stringResource(R.string.book_appointment_time_label),
-                    style = MaterialTheme.typography.titleMedium,
+                    fontSize = 19.sp,
                     fontWeight = FontWeight.Bold,
-                    color = DarkBrown,
-                    fontSize = 19.sp
+                    color = DarkBrown
                 )
             }
 
@@ -314,7 +394,9 @@ private fun AppointmentCalendarCard(
     leadingBlanks: Int,
     days: List<Int>,
     selectedDay: Int,
-    onSelectDay: (Int) -> Unit
+    onSelectDay: (Int) -> Unit,
+    onPreviousMonth: () -> Unit,
+    onNextMonth: () -> Unit
 ) {
     val weekDays = listOf(
         stringResource(R.string.day_sun),
@@ -365,13 +447,40 @@ private fun AppointmentCalendarCard(
                     )
                 }
 
-                Text(
-                    text = monthText,
-                    fontSize = 18.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = DarkBrown,
-                    letterSpacing = 1.sp
-                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(
+                        onClick = onPreviousMonth,
+                        modifier = Modifier.size(30.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowLeft,
+                            contentDescription = "Previous month",
+                            tint = DarkBrown,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+
+                    Text(
+                        text = monthText,
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = DarkBrown,
+                        letterSpacing = 0.8.sp,
+                        modifier = Modifier.padding(horizontal = 4.dp)
+                    )
+
+                    IconButton(
+                        onClick = onNextMonth,
+                        modifier = Modifier.size(30.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                            contentDescription = "Next month",
+                            tint = DarkBrown,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                }
             }
 
             Spacer(modifier = Modifier.height(10.dp))

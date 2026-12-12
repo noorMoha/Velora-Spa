@@ -5,6 +5,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -20,6 +21,10 @@ import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.WorkOutline
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -27,6 +32,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
@@ -57,48 +63,61 @@ fun StaffProfileScreen(
     profileImageRes: Int? = null,
     onBackClick: () -> Unit = {},
     onViewScheduleClick: () -> Unit = {},
-    onEditProfileClick: () -> Unit = {}
+    onEditProfileClick: () -> Unit = {},
+    onLogoutClick: () -> Unit = {}
 ) {
+    var currentName by remember(staffName) { mutableStateOf(staffName) }
+    var currentRole by remember(staffRole) { mutableStateOf(staffRole) }
+    var currentAbout by remember(aboutText) { mutableStateOf(aboutText) }
+    var currentHours by remember(workingHours) { mutableStateOf(workingHours) }
+    var currentPhone by remember(phone) { mutableStateOf(phone) }
+    var currentEmail by remember(email) { mutableStateOf(email) }
+    var currentLanguages by remember(languages) { mutableStateOf(languages) }
+
+    var showEditProfileDialog by remember { mutableStateOf(false) }
+    var showScheduleDialog by remember { mutableStateOf(false) }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(PinkBackground)
+            .statusBarsPadding()
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 20.dp, vertical = 18.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        // الهيدر العلوي
         Box(
             modifier = Modifier.fillMaxWidth()
         ) {
             Box(
                 modifier = Modifier
-                    .size(40.dp)
-                    .clip(CircleShape)
-                    .background(CardBackground)
-                    .border(2.dp, DarkBrown, CircleShape)
-                    .clickable { onBackClick() }
-                    .align(Alignment.CenterStart),
+                    .size(48.dp)
+                    .align(Alignment.CenterStart)
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                        onClick = onBackClick
+                    ),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
                     contentDescription = "Back",
                     tint = DarkBrown,
-                    modifier = Modifier.size(20.dp)
+                    modifier = Modifier.size(22.dp)
                 )
             }
 
             Text(
                 text = "Staff Profile",
                 fontSize = 18.sp,
+                fontStyle = FontStyle.Normal,
                 fontWeight = FontWeight.Medium,
                 color = SoftBrown,
                 modifier = Modifier.align(Alignment.Center)
             )
         }
 
-        // قسم الصورة والبيانات الأساسية
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -109,7 +128,7 @@ fun StaffProfileScreen(
             if (profileImageRes != null) {
                 Image(
                     painter = painterResource(id = profileImageRes),
-                    contentDescription = staffName,
+                    contentDescription = currentName,
                     contentScale = ContentScale.Crop,
                     modifier = Modifier
                         .size(116.dp)
@@ -126,7 +145,7 @@ fun StaffProfileScreen(
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = staffName.take(2).uppercase(),
+                        text = currentName.take(2).uppercase(),
                         fontSize = 26.sp,
                         fontWeight = FontWeight.Bold,
                         color = DarkBrown
@@ -139,18 +158,17 @@ fun StaffProfileScreen(
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 Text(
-                    text = staffName,
+                    text = currentName,
                     fontSize = 22.sp,
                     fontWeight = FontWeight.Medium,
                     color = DarkBrown
                 )
                 Text(
-                    text = staffRole,
+                    text = currentRole,
                     fontSize = 14.sp,
                     color = DarkBrown
                 )
 
-                // شارة التقييم
                 Surface(
                     shape = RoundedCornerShape(10.dp),
                     color = CardBackground,
@@ -175,7 +193,6 @@ fun StaffProfileScreen(
                     }
                 }
 
-                // شارة سنوات الخبرة
                 Surface(
                     shape = RoundedCornerShape(10.dp),
                     color = CardBackground,
@@ -202,7 +219,6 @@ fun StaffProfileScreen(
             }
         }
 
-        // بطاقة About
         Card(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(24.dp),
@@ -222,7 +238,7 @@ fun StaffProfileScreen(
                     color = DarkBrown
                 )
                 Text(
-                    text = aboutText,
+                    text = currentAbout,
                     fontSize = 12.5.sp,
                     lineHeight = 17.sp,
                     color = DarkBrown
@@ -230,7 +246,6 @@ fun StaffProfileScreen(
             }
         }
 
-        // بطاقة Specialties & Services
         Card(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(24.dp),
@@ -273,7 +288,6 @@ fun StaffProfileScreen(
             }
         }
 
-
         Card(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(24.dp),
@@ -296,29 +310,31 @@ fun StaffProfileScreen(
                 ContactDetailRow(
                     icon = Icons.Outlined.Schedule,
                     label = "Working Hours: ",
-                    value = workingHours
+                    value = currentHours
                 )
                 ContactDetailRow(
                     icon = Icons.Outlined.Phone,
                     label = "Phone: ",
-                    value = phone
+                    value = currentPhone
                 )
                 ContactDetailRow(
                     icon = Icons.Outlined.Email,
                     label = "Email: ",
-                    value = email
+                    value = currentEmail
                 )
                 ContactDetailRow(
                     icon = Icons.Outlined.Language,
                     label = "Languages: ",
-                    value = languages
+                    value = currentLanguages
                 )
             }
         }
 
-        // أزرار View Schedule و Edit Profile
         OutlinedButton(
-            onClick = onViewScheduleClick,
+            onClick = {
+                showScheduleDialog = true
+                onViewScheduleClick()
+            },
             modifier = Modifier
                 .fillMaxWidth()
                 .height(44.dp),
@@ -338,7 +354,10 @@ fun StaffProfileScreen(
         }
 
         OutlinedButton(
-            onClick = onEditProfileClick,
+            onClick = {
+                showEditProfileDialog = true
+                onEditProfileClick()
+            },
             modifier = Modifier
                 .fillMaxWidth()
                 .height(44.dp),
@@ -356,6 +375,160 @@ fun StaffProfileScreen(
                 textAlign = TextAlign.Center
             )
         }
+
+        Button(
+            onClick = onLogoutClick,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(46.dp),
+            shape = CircleShape,
+            colors = ButtonDefaults.buttonColors(
+                containerColor = DarkBrown,
+                contentColor = Color.White
+            )
+        ) {
+            Text(
+                text = "Logout",
+                fontSize = 15.sp,
+                fontWeight = FontWeight.Bold,
+                color = Color.White,
+                textAlign = TextAlign.Center
+            )
+        }
+    }
+
+    if (showScheduleDialog) {
+        var draftHours by remember(currentHours) { mutableStateOf(currentHours) }
+
+        AlertDialog(
+            onDismissRequest = { showScheduleDialog = false },
+            containerColor = CardBackground,
+            title = {
+                Text(
+                    text = "Working Schedule",
+                    fontWeight = FontWeight.Bold,
+                    color = DarkBrown
+                )
+            },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        text = "Specialist: $currentName",
+                        fontSize = 13.sp,
+                        color = DarkBrown
+                    )
+                    OutlinedTextField(
+                        value = draftHours,
+                        onValueChange = { draftHours = it },
+                        label = { Text("Working Hours") },
+                        singleLine = true
+                    )
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        if (draftHours.isNotBlank()) {
+                            currentHours = draftHours.trim()
+                        }
+                        showScheduleDialog = false
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = DarkBrown)
+                ) {
+                    Text("Save", color = Color.White)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showScheduleDialog = false }) {
+                    Text("Close", color = DarkBrown)
+                }
+            }
+        )
+    }
+
+    if (showEditProfileDialog) {
+        var draftName by remember(currentName) { mutableStateOf(currentName) }
+        var draftRole by remember(currentRole) { mutableStateOf(currentRole) }
+        var draftAbout by remember(currentAbout) { mutableStateOf(currentAbout) }
+        var draftPhone by remember(currentPhone) { mutableStateOf(currentPhone) }
+        var draftEmail by remember(currentEmail) { mutableStateOf(currentEmail) }
+        var draftLanguages by remember(currentLanguages) { mutableStateOf(currentLanguages) }
+
+        AlertDialog(
+            onDismissRequest = { showEditProfileDialog = false },
+            containerColor = CardBackground,
+            title = {
+                Text(
+                    text = "Edit Staff Profile",
+                    fontWeight = FontWeight.Bold,
+                    color = DarkBrown
+                )
+            },
+            text = {
+                Column(
+                    modifier = Modifier.verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    OutlinedTextField(
+                        value = draftName,
+                        onValueChange = { draftName = it },
+                        label = { Text("Full Name") },
+                        singleLine = true
+                    )
+                    OutlinedTextField(
+                        value = draftRole,
+                        onValueChange = { draftRole = it },
+                        label = { Text("Role / Specialty") },
+                        singleLine = true
+                    )
+                    OutlinedTextField(
+                        value = draftAbout,
+                        onValueChange = { draftAbout = it },
+                        label = { Text("About") },
+                        maxLines = 3
+                    )
+                    OutlinedTextField(
+                        value = draftPhone,
+                        onValueChange = { draftPhone = it },
+                        label = { Text("Phone") },
+                        singleLine = true
+                    )
+                    OutlinedTextField(
+                        value = draftEmail,
+                        onValueChange = { draftEmail = it },
+                        label = { Text("Email") },
+                        singleLine = true
+                    )
+                    OutlinedTextField(
+                        value = draftLanguages,
+                        onValueChange = { draftLanguages = it },
+                        label = { Text("Languages") },
+                        singleLine = true
+                    )
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        if (draftName.isNotBlank()) currentName = draftName.trim()
+                        if (draftRole.isNotBlank()) currentRole = draftRole.trim()
+                        if (draftAbout.isNotBlank()) currentAbout = draftAbout.trim()
+                        if (draftPhone.isNotBlank()) currentPhone = draftPhone.trim()
+                        if (draftEmail.isNotBlank()) currentEmail = draftEmail.trim()
+                        if (draftLanguages.isNotBlank()) currentLanguages = draftLanguages.trim()
+                        showEditProfileDialog = false
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = DarkBrown)
+                ) {
+                    Text("Save Changes", color = Color.White)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showEditProfileDialog = false }) {
+                    Text("Cancel", color = DarkBrown)
+                }
+            }
+        )
     }
 }
 

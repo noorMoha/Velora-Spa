@@ -1,18 +1,20 @@
 package com.veloraspa.app.ui.screens
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.outlined.StarBorder
-import androidx.compose.material.icons.rounded.ArrowBackIosNew
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -23,6 +25,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
@@ -33,184 +36,146 @@ import com.veloraspa.app.ui.theme.*
 @Composable
 fun ProfileScreen(
     headerTitle: String = "Profile",
-    userName: String = "User Profile",
-    userHandle: String = "@Profile summary",
+    userName: String = "Hawra Mughais",
+    userHandle: String = "@hawra.velora",
     nameValue: String = "Public",
     basicDetailsValue: String = "Summary",
     specialistValue: String = "Elena Bauufin",
     profileImageRes: Int? = null,
     onBackClick: () -> Unit = {},
     onCancelClick: () -> Unit = {},
-    onSubmitClick: (rating: Int, feedback: String, showMyFeedback: Boolean) -> Unit = { _, _, _ -> }
+    onSubmitClick: (rating: Int, feedback: String, showMyFeedback: Boolean) -> Unit = { _, _, _ -> },
+    onLogoutClick: () -> Unit = {}
 ) {
     var rating by remember { mutableIntStateOf(5) }
     var feedbackText by remember { mutableStateOf("") }
     var showMyFeedback by remember { mutableStateOf(false) }
 
+    val initials = remember(userName) {
+        userName.trim()
+            .split(" ")
+            .filter { it.isNotBlank() }
+            .take(2)
+            .joinToString("") { it.first().uppercase() }
+            .ifEmpty { "HM" }
+    }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(PinkBackground)
+            .statusBarsPadding()
             .verticalScroll(rememberScrollState())
             .padding(bottom = 24.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        // الهيدر العلوي مع زر الرجوع والصورة الشخصية
-        Box(
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .padding(horizontal = 24.dp, vertical = 14.dp)
                 .background(
                     color = CardBackground,
-                    shape = RoundedCornerShape(bottomStart = 24.dp, bottomEnd = 24.dp)
+                    shape = RoundedCornerShape(24.dp)
                 )
-                .padding(horizontal = 16.dp, vertical = 20.dp)
+                .padding(horizontal = 20.dp, vertical = 20.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Box(
-                modifier = Modifier
-                    .size(44.dp)
-                    .clip(CircleShape)
-                    .background(SoftBrown.copy(alpha = 0.55f))
-                    .clickable { onBackClick() }
-                    .align(Alignment.TopStart),
-                contentAlignment = Alignment.Center
+                modifier = Modifier.fillMaxWidth()
             ) {
-                Icon(
-                    imageVector = Icons.Rounded.ArrowBackIosNew,
-                    contentDescription = "Back",
-                    tint = Color.White,
-                    modifier = Modifier.size(20.dp)
-                )
-            }
+                Box(
+                    modifier = Modifier
+                        .size(48.dp)
+                        .align(Alignment.CenterStart)
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null,
+                            onClick = onBackClick
+                        ),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                        contentDescription = "Back",
+                        tint = DarkBrown,
+                        modifier = Modifier.size(22.dp)
+                    )
+                }
 
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 4.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
                 Text(
                     text = headerTitle,
                     fontSize = 18.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = DarkBrown
+                    fontStyle = FontStyle.Normal,
+                    fontWeight = FontWeight.Medium,
+                    color = SoftBrown,
+                    modifier = Modifier.align(Alignment.Center)
                 )
+            }
 
-                Spacer(modifier = Modifier.height(14.dp))
+            Spacer(modifier = Modifier.height(14.dp))
 
-                if (profileImageRes != null) {
-                    Image(
-                        painter = painterResource(id = profileImageRes),
-                        contentDescription = userName,
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier
-                            .size(72.dp)
-                            .clip(CircleShape)
+            if (profileImageRes != null) {
+                Image(
+                    painter = painterResource(id = profileImageRes),
+                    contentDescription = userName,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .size(82.dp)
+                        .clip(CircleShape)
+                )
+            } else {
+                Box(
+                    modifier = Modifier
+                        .size(82.dp)
+                        .clip(CircleShape)
+                        .background(SoftBrown.copy(alpha = 0.25f)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = initials,
+                        fontSize = 22.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = DarkBrown
                     )
-                } else {
-                    Box(
-                        modifier = Modifier
-                            .size(72.dp)
-                            .clip(CircleShape)
-                            .background(SoftBrown.copy(alpha = 0.25f)),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = userName.take(2).uppercase(),
-                            fontSize = 20.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = DarkBrown
-                        )
-                    }
                 }
             }
+
+            Spacer(modifier = Modifier.height(10.dp))
+
+            Text(
+                text = userName,
+                fontSize = 17.sp,
+                fontWeight = FontWeight.Bold,
+                color = DarkBrown,
+                textAlign = TextAlign.Center
+            )
+
+            Spacer(modifier = Modifier.height(2.dp))
+
+            Text(
+                text = userHandle,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Medium,
+                color = SoftBrown,
+                textAlign = TextAlign.Center
+            )
         }
 
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(modifier = Modifier.height(14.dp))
 
-        // اسم المستخدم والوصف المختصر
-        Text(
-            text = userName,
-            fontSize = 16.sp,
-            fontWeight = FontWeight.Bold,
-            color = DarkBrown,
-            textAlign = TextAlign.Center
-        )
-
-        Spacer(modifier = Modifier.height(2.dp))
-
-        Text(
-            text = userHandle,
-            fontSize = 13.sp,
-            fontWeight = FontWeight.SemiBold,
-            color = SoftBrown,
-            textAlign = TextAlign.Center
-        )
-
-        Spacer(modifier = Modifier.height(18.dp))
-
-        // صف التفاصيل (يسار / يمين)
-        Row(
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 24.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.Top
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Column(
-                modifier = Modifier.weight(1f),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                Text(
-                    text = "Name",
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = DarkBrown
-                )
-                Text(
-                    text = "Basic details",
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = DarkBrown
-                )
-                Text(
-                    text = "Specialist",
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = DarkBrown
-                )
-            }
-
-            Column(
-                modifier = Modifier.weight(1f),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                Text(
-                    text = nameValue,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = DarkBrown
-                )
-                Text(
-                    text = basicDetailsValue,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = DarkBrown
-                )
-                Text(
-                    text = specialistValue,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = DarkBrown,
-                    textAlign = TextAlign.Center
-                )
-            }
+            ProfileInfoRow(label = "Name", value = nameValue)
+            ProfileInfoRow(label = "Basic details", value = basicDetailsValue)
+            ProfileInfoRow(label = "Specialist", value = specialistValue)
         }
 
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(modifier = Modifier.height(18.dp))
 
-        // خط منقط أفقي
         Canvas(
             modifier = Modifier
                 .fillMaxWidth()
@@ -218,17 +183,16 @@ fun ProfileScreen(
                 .height(2.dp)
         ) {
             drawLine(
-                color = DarkBrown,
+                color = DarkBrown.copy(alpha = 0.7f),
                 start = Offset(0f, size.height / 2f),
                 end = Offset(size.width, size.height / 2f),
                 strokeWidth = 3f,
-                pathEffect = PathEffect.dashPathEffect(floatArrayOf(5f, 6f), 0f)
+                pathEffect = PathEffect.dashPathEffect(floatArrayOf(6f, 6f), 0f)
             )
         }
 
-        Spacer(modifier = Modifier.height(14.dp))
+        Spacer(modifier = Modifier.height(16.dp))
 
-        // قسم التقييم والملاحظات
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -243,7 +207,6 @@ fun ProfileScreen(
 
             Spacer(modifier = Modifier.height(10.dp))
 
-            // نجوم التقييم الخمس
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceEvenly,
@@ -256,7 +219,7 @@ fun ProfileScreen(
                         contentDescription = "Star $starIndex",
                         tint = if (isFilled) StarYellow else SoftBrown,
                         modifier = Modifier
-                            .size(40.dp)
+                            .size(38.dp)
                             .clickable { rating = starIndex }
                     )
                 }
@@ -264,36 +227,34 @@ fun ProfileScreen(
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            // صندوق كتابة التعليق
             OutlinedTextField(
                 value = feedbackText,
                 onValueChange = { feedbackText = it },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(110.dp),
-                shape = RoundedCornerShape(12.dp),
+                    .height(108.dp),
+                shape = RoundedCornerShape(14.dp),
                 placeholder = {
                     Text(
                         text = "Text feedback.....",
-                        color = DarkBrown.copy(alpha = 0.75f),
+                        color = DarkBrown.copy(alpha = 0.7f),
                         fontSize = 13.sp,
-                        fontWeight = FontWeight.SemiBold
+                        fontWeight = FontWeight.Medium
                     )
                 },
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedContainerColor = CardBackground,
                     unfocusedContainerColor = CardBackground,
                     focusedBorderColor = SoftBrown,
-                    unfocusedBorderColor = SoftBrown.copy(alpha = 0.5f),
+                    unfocusedBorderColor = SoftBrown.copy(alpha = 0.45f),
                     focusedTextColor = DarkBrown,
                     unfocusedTextColor = DarkBrown,
                     cursorColor = DarkBrown
                 )
             )
 
-            Spacer(modifier = Modifier.height(10.dp))
+            Spacer(modifier = Modifier.height(8.dp))
 
-            // خيار إظهار التعليق
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -312,14 +273,13 @@ fun ProfileScreen(
                 Text(
                     text = "show my feedback",
                     fontSize = 13.sp,
-                    fontWeight = FontWeight.Bold,
+                    fontWeight = FontWeight.SemiBold,
                     color = DarkBrown
                 )
             }
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            // أزرار Cancel و Submit
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -330,7 +290,7 @@ fun ProfileScreen(
                         .weight(1f)
                         .height(48.dp),
                     shape = CircleShape,
-                    border = BorderStroke(1.dp, SoftBrown.copy(alpha = 0.35f)),
+                    border = BorderStroke(1.dp, SoftBrown.copy(alpha = 0.4f)),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = Color.White,
                         contentColor = DarkBrown
@@ -363,7 +323,55 @@ fun ProfileScreen(
                     )
                 }
             }
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            OutlinedButton(
+                onClick = onLogoutClick,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(46.dp),
+                shape = CircleShape,
+                border = BorderStroke(1.5.dp, DarkBrown),
+                colors = ButtonDefaults.outlinedButtonColors(
+                    containerColor = CardBackground,
+                    contentColor = DarkBrown
+                )
+            ) {
+                Text(
+                    text = "Logout",
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = DarkBrown
+                )
+            }
         }
+    }
+}
+
+@Composable
+private fun ProfileInfoRow(
+    label: String,
+    value: String
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = label,
+            fontSize = 14.sp,
+            fontWeight = FontWeight.Bold,
+            color = DarkBrown
+        )
+        Text(
+            text = value,
+            fontSize = 14.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = DarkBrown,
+            textAlign = TextAlign.End
+        )
     }
 }
 

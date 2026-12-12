@@ -1,7 +1,11 @@
 package com.veloraspa.app.ui.screens
 
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,18 +17,18 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -40,11 +44,15 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -53,6 +61,8 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.veloraspa.app.R
 import com.veloraspa.app.data.local.ServiceEntity
+import com.veloraspa.app.ui.theme.DarkBrown
+import com.veloraspa.app.ui.theme.SoftBrown
 import com.veloraspa.app.ui.theme.VeloraspaTheme
 import com.veloraspa.app.ui.viewmodel.BrowseServicesUiState
 import com.veloraspa.app.ui.viewmodel.BrowseServicesViewModel
@@ -100,30 +110,44 @@ fun BrowseServicesScreen(
         modifier = modifier
             .fillMaxSize()
             .background(SpaRoseBackground)
-            .padding(horizontal = 16.dp, vertical = 12.dp)
+            .statusBarsPadding()
+            .padding(horizontal = 20.dp, vertical = 14.dp)
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 4.dp, bottom = 8.dp)
         ) {
-            IconButton(onClick = onBackClick) {
+            Box(
+                modifier = Modifier
+                    .size(48.dp)
+                    .align(Alignment.CenterStart)
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                        onClick = onBackClick
+                    ),
+                contentAlignment = Alignment.Center
+            ) {
                 Icon(
-                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                    imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
                     contentDescription = stringResource(R.string.cd_back),
-                    tint = SpaInkDark
+                    tint = DarkBrown,
+                    modifier = Modifier.size(22.dp)
                 )
             }
-            Spacer(modifier = Modifier.width(4.dp))
+
             Text(
                 text = stringResource(R.string.browse_services_title),
-                style = MaterialTheme.typography.titleLarge,
-                fontSize = 20.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = SpaInkDark
+                fontSize = 18.sp,
+                fontStyle = FontStyle.Normal,
+                fontWeight = FontWeight.Medium,
+                color = SoftBrown,
+                modifier = Modifier.align(Alignment.Center)
             )
         }
 
-        Spacer(modifier = Modifier.height(8.dp))
+        Spacer(modifier = Modifier.height(6.dp))
 
         OutlinedTextField(
             value = uiState.searchQuery,
@@ -272,6 +296,29 @@ fun BrowseServicesScreen(
     }
 }
 
+@DrawableRes
+private fun resolveServiceDrawable(service: ServiceEntity): Int {
+    val name = service.name.lowercase()
+    val category = service.category.lowercase()
+
+    return when {
+        "hydrafacial" in name -> R.drawable.facial_hydrafacial
+        "rose" in name -> R.drawable.facial_rose
+        "facial" in category || "facial" in name -> R.drawable.facial_rose
+
+        "botanical" in name -> R.drawable.hair_botanical
+        "gloss" in name || "silk" in name || "scalp" in name -> R.drawable.hair_gloss
+        "hair" in category || "hair" in name -> R.drawable.hair_botanical
+
+        "bamboo" in name || "scrub" in name -> R.drawable.body_scrub
+        "tone" in name -> R.drawable.body_tone
+        "body" in category || "body" in name -> R.drawable.body_tone
+
+        "signature" in name -> R.drawable.signature_massage
+        else -> R.drawable.massage
+    }
+}
+
 @Composable
 private fun ServiceBrowseCard(
     service: ServiceEntity,
@@ -279,6 +326,8 @@ private fun ServiceBrowseCard(
     onToggleBookmark: () -> Unit,
     onBookClick: () -> Unit
 ) {
+    val imageRes = resolveServiceDrawable(service)
+
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(4.dp),
@@ -294,18 +343,14 @@ private fun ServiceBrowseCard(
             Box(
                 modifier = Modifier
                     .size(width = 112.dp, height = 96.dp)
-                    .clip(RoundedCornerShape(4.dp))
-                    .background(SpaChipUnselected),
-                contentAlignment = Alignment.Center
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(SpaChipUnselected)
             ) {
-                Icon(
-                    imageVector = Icons.Default.Star,
-                    contentDescription = stringResource(
-                        R.string.browse_services_cd_service_icon,
-                        service.name
-                    ),
-                    tint = SpaEspressoPrimary,
-                    modifier = Modifier.size(34.dp)
+                Image(
+                    painter = painterResource(id = imageRes),
+                    contentDescription = service.name,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize()
                 )
             }
 

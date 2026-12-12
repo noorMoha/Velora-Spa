@@ -11,12 +11,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.outlined.CalendarToday
 import androidx.compose.material.icons.outlined.Delete
@@ -29,7 +28,6 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
@@ -38,6 +36,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -45,6 +44,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -52,14 +52,15 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.veloraspa.app.R
 import com.veloraspa.app.data.local.ServiceEntity
+import com.veloraspa.app.ui.theme.CardBackground
+import com.veloraspa.app.ui.theme.DarkBrown
+import com.veloraspa.app.ui.theme.PinkBackground
+import com.veloraspa.app.ui.theme.SoftBrown
 import com.veloraspa.app.ui.theme.VeloraspaTheme
 import com.veloraspa.app.ui.viewmodel.ManageServicesUiState
 import com.veloraspa.app.ui.viewmodel.ManageServicesViewModel
 import com.veloraspa.app.util.SpaNotificationHelper
 
-private val BackgroundPink = Color(0xFFF3E5E6)
-private val DarkBrown = Color(0xFF5D3A24)
-private val CardCream = Color(0xFFF3EAD8)
 private val MutedGold = Color(0xFFA68B67)
 private val TextDark = Color(0xFF3E2723)
 
@@ -123,12 +124,12 @@ fun ManageServicesScreen(
 ) {
     Scaffold(
         modifier = modifier,
-        containerColor = BackgroundPink,
+        containerColor = PinkBackground,
         bottomBar = {
             Column {
                 HorizontalDivider(color = Color(0xFFD7C6C7), thickness = 1.dp)
                 NavigationBar(
-                    containerColor = BackgroundPink,
+                    containerColor = PinkBackground,
                     tonalElevation = 0.dp,
                     modifier = Modifier.height(64.dp)
                 ) {
@@ -204,30 +205,34 @@ fun ManageServicesScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-                .padding(horizontal = 24.dp),
+                .padding(horizontal = 20.dp, vertical = 18.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Spacer(modifier = Modifier.height(16.dp))
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
+            Box(
+                modifier = Modifier.fillMaxWidth()
             ) {
-                IconButton(onClick = onBackClick) {
+                IconButton(
+                    onClick = onBackClick,
+                    modifier = Modifier
+                        .minimumInteractiveComponentSize()
+                        .align(Alignment.CenterStart)
+                ) {
                     Icon(
-                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                        imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
                         contentDescription = stringResource(R.string.cd_back),
-                        tint = Color.Black,
-                        modifier = Modifier.size(28.dp)
+                        tint = DarkBrown,
+                        modifier = Modifier.size(22.dp)
                     )
                 }
-                Spacer(modifier = Modifier.width(8.dp))
+
                 Text(
                     text = stringResource(R.string.manage_services_title),
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontSize = 22.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = Color(0xFF1F1A1A)
+                    fontSize = 18.sp,
+                    fontStyle = FontStyle.Normal,
+                    fontWeight = FontWeight.Medium,
+                    color = SoftBrown,
+                    modifier = Modifier.align(Alignment.Center)
                 )
             }
 
@@ -238,7 +243,7 @@ fun ManageServicesScreen(
                 shape = RoundedCornerShape(28.dp),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = DarkBrown,
-                    contentColor = Color(0xFFEADBC8)
+                    contentColor = Color.White
                 ),
                 modifier = Modifier
                     .fillMaxWidth(0.78f)
@@ -246,8 +251,9 @@ fun ManageServicesScreen(
             ) {
                 Text(
                     text = stringResource(R.string.manage_services_add_new),
-                    style = MaterialTheme.typography.titleMedium,
+                    color = Color.White,
                     fontSize = 18.sp,
+                    fontStyle = FontStyle.Normal,
                     fontWeight = FontWeight.Medium
                 )
             }
@@ -263,14 +269,12 @@ fun ManageServicesScreen(
             ) {
                 Text(
                     text = stringResource(R.string.manage_services_column_service),
-                    style = MaterialTheme.typography.titleMedium,
                     fontSize = 16.sp,
                     fontWeight = FontWeight.Bold,
                     color = Color.Black
                 )
                 Text(
                     text = stringResource(R.string.manage_services_column_actions),
-                    style = MaterialTheme.typography.titleMedium,
                     fontSize = 16.sp,
                     fontWeight = FontWeight.Bold,
                     color = Color.Black
@@ -296,7 +300,7 @@ fun ManageServicesScreen(
                     ) {
                         Text(
                             text = stringResource(R.string.manage_services_empty),
-                            style = MaterialTheme.typography.bodyMedium,
+                            fontSize = 14.sp,
                             color = TextDark
                         )
                     }
@@ -311,7 +315,7 @@ fun ManageServicesScreen(
                         items(uiState.services, key = { it.id }) { service ->
                             Surface(
                                 shape = RoundedCornerShape(26.dp),
-                                color = CardCream,
+                                color = CardBackground,
                                 modifier = Modifier.fillMaxWidth()
                             ) {
                                 Row(
@@ -324,7 +328,6 @@ fun ManageServicesScreen(
                                     Column(modifier = Modifier.weight(1f)) {
                                         Text(
                                             text = service.name,
-                                            style = MaterialTheme.typography.bodyMedium,
                                             fontSize = 14.sp,
                                             fontWeight = FontWeight.Medium,
                                             color = TextDark
@@ -332,7 +335,6 @@ fun ManageServicesScreen(
                                         Spacer(modifier = Modifier.height(2.dp))
                                         Text(
                                             text = service.duration,
-                                            style = MaterialTheme.typography.bodySmall,
                                             fontSize = 13.sp,
                                             color = TextDark
                                         )

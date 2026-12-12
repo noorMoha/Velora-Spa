@@ -97,6 +97,16 @@ fun AppNavigation(
 
     var isInitialNetworkEvent by remember { mutableStateOf(true) }
 
+    val performLogout: () -> Unit = {
+        val userRole = authViewModel.uiState.value.currentUser?.role.orEmpty()
+        val isStaff = userRole.isNotBlank() && !userRole.equals("customer", ignoreCase = true)
+        val logoutTarget = if (isStaff) Screen.AdminStaffLogin.route else Screen.Login.route
+        navController.navigate(logoutTarget) {
+            popUpTo(0) { inclusive = true }
+            launchSingleTop = true
+        }
+    }
+
     val permissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
     ) { }
@@ -197,7 +207,6 @@ fun AppNavigation(
                     }
                 },
                 onForgotPasswordClick = {
-                    // TODO: Handle forgot password action
                 },
                 onSignUpClick = {
                     navController.navigate(Screen.SignUp.route)
@@ -222,7 +231,6 @@ fun AppNavigation(
                     }
                 },
                 onTermsClick = {
-                    // TODO: Handle terms and conditions action
                 }
             )
         }
@@ -239,7 +247,6 @@ fun AppNavigation(
                     }
                 },
                 onContactHrClick = {
-                    // TODO: Handle contact HR action
                 }
             )
         }
@@ -343,7 +350,6 @@ fun AppNavigation(
                     }
                 },
                 onChangeImageClick = {
-                    // TODO: Handle image selection
                 }
             )
         }
@@ -372,7 +378,6 @@ fun AppNavigation(
                     }
                 },
                 onChangeImageClick = {
-                    // TODO: Handle image selection
                 }
             )
         }
@@ -447,8 +452,9 @@ fun AppNavigation(
                 onNavigateToServices = { _ ->
                     navController.navigate(Screen.BrowseServices.route)
                 },
-                onNavigateToServiceDetails = { _ ->
-                    navController.navigate(Screen.ServiceDetails.route)
+                onNavigateToServiceDetails = { serviceId ->
+                    val targetId = serviceId.ifBlank { "1" }
+                    navController.navigate("${Screen.ServiceDetails.route}/$targetId")
                 },
                 onNavigateToBookAppointment = {
                     navController.navigate(Screen.BookAppointment.route)
@@ -564,7 +570,8 @@ fun AppNavigation(
                         title = "Velora Spa • Profile Updated",
                         message = "Your profile changes have been saved."
                     )
-                }
+                },
+                onLogoutClick = performLogout
             )
         }
 
@@ -577,7 +584,8 @@ fun AppNavigation(
                     navController.navigate(Screen.AllAppointments.route)
                 },
                 onEditProfileClick = {
-                }
+                },
+                onLogoutClick = performLogout
             )
         }
     }
