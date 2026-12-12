@@ -26,7 +26,7 @@ import com.veloraspa.app.data.repository.FavoriteRepository
 import com.veloraspa.app.data.repository.ServiceRepository
 import com.veloraspa.app.data.repository.SpecialistRepository
 import com.veloraspa.app.ui.screens.AdminDashboardRoute
-import com.veloraspa.app.ui.screens.AdminStaffLoginScreen
+import com.veloraspa.app.ui.screens.AdminStaffLoginRoute
 import com.veloraspa.app.ui.screens.AllAppointmentsRoute
 import com.veloraspa.app.ui.screens.AppointmentConfirmedScreen
 import com.veloraspa.app.ui.screens.BookAppointmentRoute
@@ -35,14 +35,14 @@ import com.veloraspa.app.ui.screens.EditAddServiceRoute
 import com.veloraspa.app.ui.screens.FavoritesRoute
 import com.veloraspa.app.ui.screens.HomeRoute
 import com.veloraspa.app.ui.screens.LoginRole
-import com.veloraspa.app.ui.screens.LoginScreen
+import com.veloraspa.app.ui.screens.LoginRoute
 import com.veloraspa.app.ui.screens.ManageBookingsRoute
 import com.veloraspa.app.ui.screens.ManageServicesRoute
 import com.veloraspa.app.ui.screens.OurSpecialistsRoute
 import com.veloraspa.app.ui.screens.ProfileScreen
 import com.veloraspa.app.ui.screens.ServiceDetailsRoute
 import com.veloraspa.app.ui.screens.SignUpScreen
-import com.veloraspa.app.ui.screens.SplashScreen
+import com.veloraspa.app.ui.screens.SplashRoute
 import com.veloraspa.app.ui.screens.StaffAndReviewsRoute
 import com.veloraspa.app.ui.screens.StaffProfileScreen
 import com.veloraspa.app.ui.viewmodel.AllAppointmentsViewModel
@@ -170,7 +170,7 @@ fun AppNavigation(
     ) {
 
         composable(Screen.Splash.route) {
-            SplashScreen(
+            SplashRoute(
                 onGetStartedClick = {
                     navController.navigate(Screen.SignUp.route)
                 },
@@ -181,7 +181,7 @@ fun AppNavigation(
         }
 
         composable(Screen.Login.route) {
-            LoginScreen(
+            LoginRoute(
                 authViewModel = authViewModel,
                 onLoginSuccess = { loginRole ->
                     val userRole = authViewModel.uiState.value.currentUser?.role.orEmpty()
@@ -228,7 +228,7 @@ fun AppNavigation(
         }
 
         composable(Screen.AdminStaffLogin.route) {
-            AdminStaffLoginScreen(
+            AdminStaffLoginRoute(
                 authViewModel = authViewModel,
                 onSwitchToCustomer = {
                     navController.popBackStack()
