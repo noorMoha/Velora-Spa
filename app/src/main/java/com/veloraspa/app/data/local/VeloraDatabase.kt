@@ -35,6 +35,17 @@ abstract class VeloraDatabase : RoomDatabase() {
         @Volatile
         private var INSTANCE: VeloraDatabase? = null
 
+        private fun ensureDefaultAdmin(db: SupportSQLiteDatabase) {
+            db.execSQL(
+                "UPDATE users SET role = 'admin', password = 'admin123' WHERE LOWER(email) = 'admin@veloraspa.com'"
+            )
+            db.execSQL(
+                "INSERT INTO users (fullName, email, phone, password, role) " +
+                        "SELECT 'Admin Manager', 'admin@veloraspa.com', '1234567890', 'admin123', 'admin' " +
+                        "WHERE NOT EXISTS (SELECT 1 FROM users WHERE LOWER(email) = 'admin@veloraspa.com')"
+            )
+        }
+
         fun getDatabase(context: Context): VeloraDatabase =
             INSTANCE ?: synchronized(this) {
                 INSTANCE ?: Room.databaseBuilder(
@@ -46,9 +57,12 @@ abstract class VeloraDatabase : RoomDatabase() {
                     .addCallback(object : RoomDatabase.Callback() {
                         override fun onCreate(db: SupportSQLiteDatabase) {
                             super.onCreate(db)
-                            db.execSQL(
-                                "INSERT INTO users (fullName, email, phone, password, role) VALUES ('Admin Manager', 'admin@veloraspa.com', '1234567890', 'admin123', 'admin')"
-                            )
+                            ensureDefaultAdmin(db)
+                        }
+
+                        override fun onOpen(db: SupportSQLiteDatabase) {
+                            super.onOpen(db)
+                            ensureDefaultAdmin(db)
                         }
                     })
                     .build().also { INSTANCE = it }

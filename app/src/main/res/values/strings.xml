@@ -184,4 +184,7 @@
     <string name="day_thu">THU</string>
     <string name="day_fri">FRI</string>
     <string name="day_sat">SAT</string>
+
+    <!-- Profile & Session -->
+    <string name="logout_button">Log Out</string>
 </resources>

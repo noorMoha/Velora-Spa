@@ -46,7 +46,7 @@ class AuthViewModel(
                     _uiState.update {
                         it.copy(
                             isLoading = false,
-                            errorMessage = error.message ?: "فشل تسجيل الدخول"
+                            errorMessage = error.message ?: "Login failed."
                         )
                     }
                 }
@@ -63,7 +63,7 @@ class AuthViewModel(
         onSuccess: () -> Unit
     ) {
         if (password != confirmPassword) {
-            _uiState.update { it.copy(errorMessage = "كلمتا المرور غير متطابقتين") }
+            _uiState.update { it.copy(errorMessage = "Passwords do not match.") }
             return
         }
 
@@ -92,7 +92,7 @@ class AuthViewModel(
                     _uiState.update {
                         it.copy(
                             isLoading = false,
-                            errorMessage = error.message ?: "تعذّر إنشاء الحساب"
+                            errorMessage = error.message ?: "Unable to create account."
                         )
                     }
                 }
@@ -120,7 +120,7 @@ class AuthViewModel(
                     _uiState.update {
                         it.copy(
                             isLoading = false,
-                            errorMessage = error.message ?: "بيانات الإدارة أو الموظفين غير صحيحة"
+                            errorMessage = error.message ?: "Invalid staff or admin credentials."
                         )
                     }
                 }
