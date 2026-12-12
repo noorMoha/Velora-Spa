@@ -140,7 +140,9 @@ private data class CalendarMonthState(
 fun BookAppointmentRoute(
     onBackClick: () -> Unit,
     onBookingConfirmed: (date: String, time: String, specialist: String) -> Unit,
-    viewModel: BookAppointmentViewModel = viewModel()
+    viewModel: BookAppointmentViewModel = viewModel(
+        factory = BookAppointmentViewModel.provideFactory(LocalContext.current)
+    )
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val context = LocalContext.current
@@ -357,7 +359,6 @@ fun BookAppointmentScreen(
                         message = "Appointment with ${uiState.specialistName} on $formattedSelectedDate at ${uiState.selectedTime}."
                     )
                     onConfirmBookingClick(formattedSelectedDate)
-                    onBookingConfirmed(formattedSelectedDate, uiState.selectedTime, uiState.specialistName)
                 },
                 enabled = !uiState.isSaving,
                 modifier = Modifier

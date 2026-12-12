@@ -89,6 +89,15 @@ class SpecialistViewModel(
         }
     }
 
+    fun onToggleStatus(specialist: Specialist) {
+        viewModelScope.launch {
+            val newStatus = !specialist.isActive
+            repository.update(specialist.copy(isActive = newStatus))
+            val statusLabel = if (newStatus) "Active" else "Away"
+            _uiState.update { it.copy(message = "${specialist.name} is now $statusLabel") }
+        }
+    }
+
     fun onMessageShown() {
         _uiState.update { it.copy(message = null) }
     }
